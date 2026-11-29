@@ -5,6 +5,8 @@ namespace PHPStan\Rules\PHPUnit;
 use PharIo\Version\UnsupportedVersionConstraintException;
 use PharIo\Version\Version;
 use PharIo\Version\VersionConstraintParser;
+use PhpParser\Node;
+use PhpParser\Node\Scalar\String_;
 use PHPStan\Analyser\Scope;
 use PHPStan\BetterReflection\Reflection\ReflectionAttribute;
 use PHPStan\Php\ConfiguredPhpVersionRangeHelper;
@@ -13,7 +15,10 @@ use PHPStan\Rules\IdentifierRuleError;
 use PHPStan\Rules\RuleErrorBuilder;
 use PHPStan\ShouldNotHappenException;
 use function count;
+use function explode;
+use function implode;
 use function is_numeric;
+use function is_string;
 use function preg_match;
 use function sprintf;
 use function strpos;
@@ -22,6 +27,13 @@ use function version_compare;
 
 final class AttributeVersionRequirementHelper
 {
+
+	/**
+	 * Matches requirements whose version can be completed to major.minor.patch
+	 * without changing their meaning, e.g. `>=8`, `>=8.1` or `^8.1`.
+	 * Versions without an operator are deliberately not matched.
+	 */
+	private const FIXABLE_VERSION_REQUIREMENT = '/^(?P<operator>>=|\^)(?P<space>\s*)(?P<version>\d+(?:\.\d+){0,2})$/';
 
 	private const VERSION_COMPARISON = "/(?P<operator>!=|<|<=|<>|=|==|>|>=)?\s*(?P<version>[\d\.-]+(dev|(RC|alpha|beta)[\d\.])?)[ \t]*\r?$/m";
 
@@ -58,30 +70,45 @@ final class AttributeVersionRequirementHelper
 
 	/**
 	 * @param array<ReflectionAttribute> $attributes
+	 * @param array<Node\AttributeGroup> $attrGroups AST attribute groups of the node $attributes were read from
 	 *
 	 * @return list<IdentifierRuleError>
 	 */
-	public function checkVersionRequirement(array $attributes, Scope $scope): array
+	public function checkVersionRequirement(array $attributes, array $attrGroups, Scope $scope): array
 	{
 		$errors = [];
 		$parser = new VersionConstraintParser();
+		$attributeNodes = $this->groupAttributeNodesByName($attrGroups);
+		$attributeIndexes = [];
 		foreach ($attributes as $attr) {
+			$attributeIndex = $attributeIndexes[$attr->getName()] ?? 0;
+			$attributeIndexes[$attr->getName()] = $attributeIndex + 1;
+
 			$args = $attr->getArguments();
 			if (count($args) !== 1) {
+				continue;
+			}
+
+			// phpunit does not support named arguments.
+			// we handle them here just to make sure we don't crash on them.
+			$versionRequirement = $args[0] ?? $args['versionRequirement'] ?? null;
+			if (!is_string($versionRequirement)) {
 				continue;
 			}
 
 			// the following block is mimicing PHPUnit version parsing
 			// see https://github.com/sebastianbergmann/phpunit/blob/43c2cd7b96ee1e800b35e4df23b419a88b53111d/src/Metadata/Version/Requirement.php
 
-			$versionRequirement = $args[0];
-
 			if ($this->warnAboutIncompleteVersion($versionRequirement)) {
-				$errors[] = RuleErrorBuilder::message(
+				$errorBuilder = RuleErrorBuilder::message(
 					sprintf('Version requirement %s is incomplete. Expect a version composed of major, minor and patch.', $versionRequirement),
 				)
-					->identifier('phpunit.attributeRequiresPhpVersion')
-					->build();
+					->identifier('phpunit.attributeRequiresPhpVersion');
+				$versionNode = $this->getFixableVersionNode(
+					$attributeNodes[$attr->getName()][$attributeIndex] ?? null,
+					$versionRequirement,
+				);
+				$errors[] = $this->buildError($errorBuilder, $versionNode);
 			}
 
 			if (
@@ -173,6 +200,84 @@ final class AttributeVersionRequirementHelper
 			}
 		}
 		return $errors;
+	}
+
+	/**
+	 * @param array<Node\AttributeGroup> $attrGroups
+	 *
+	 * @return array<string, list<Node\Attribute>>
+	 */
+	private function groupAttributeNodesByName(array $attrGroups): array
+	{
+		$attributeNodes = [];
+		foreach ($attrGroups as $attrGroup) {
+			foreach ($attrGroup->attrs as $attributeNode) {
+				$attributeNodes[$attributeNode->name->toString()][] = $attributeNode;
+			}
+		}
+
+		return $attributeNodes;
+	}
+
+	/**
+	 * Returns the string literal holding the version requirement, when it is a plain literal in the analysed file.
+	 */
+	private function getFixableVersionNode(?Node\Attribute $attributeNode, string $versionRequirement): ?String_
+	{
+		if ($attributeNode === null || count($attributeNode->args) !== 1) {
+			return null;
+		}
+
+		$versionNode = $attributeNode->args[0]->value;
+		if (!$versionNode instanceof String_) {
+			return null;
+		}
+
+		// make sure the AST node is the one the reflection attribute was read from
+		if ($versionNode->value !== $versionRequirement) {
+			return null;
+		}
+
+		return $versionNode;
+	}
+
+	/**
+	 * @param RuleErrorBuilder<IdentifierRuleError> $errorBuilder
+	 */
+	private function buildError(RuleErrorBuilder $errorBuilder, ?String_ $versionNode): IdentifierRuleError
+	{
+		if ($versionNode === null) {
+			return $errorBuilder->build();
+		}
+
+		$fixedVersionRequirement = $this->fixVersionRequirement($versionNode->value);
+		if ($fixedVersionRequirement === null) {
+			return $errorBuilder->build();
+		}
+
+		return $errorBuilder->fixNode(
+			$versionNode,
+			static fn (String_ $versionNode): String_ => new String_($fixedVersionRequirement, ['kind' => $versionNode->getAttribute('kind')]),
+		)->build();
+	}
+
+	/**
+	 * Completes the version to major.minor.patch.
+	 * Only applied where the meaning of the requirement stays the same.
+	 * Versions without an operator are not fixed.
+	 */
+	private function fixVersionRequirement(string $versionRequirement): ?string
+	{
+		if (preg_match(self::FIXABLE_VERSION_REQUIREMENT, $versionRequirement, $matches) !== 1) {
+			return null;
+		}
+
+		$versionParts = explode('.', $matches['version']);
+		while (count($versionParts) < 3) {
+			$versionParts[] = '0';
+		}
+
+		return $matches['operator'] . $matches['space'] . implode('.', $versionParts);
 	}
 
 	/**

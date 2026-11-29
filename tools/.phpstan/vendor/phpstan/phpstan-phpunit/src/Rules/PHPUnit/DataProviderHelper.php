@@ -4,10 +4,12 @@ namespace PHPStan\Rules\PHPUnit;
 
 use PhpParser\Comment\Doc;
 use PhpParser\Modifiers;
+use PhpParser\Node;
 use PhpParser\Node\Attribute;
 use PhpParser\Node\Expr\ClassConstFetch;
 use PhpParser\Node\Name;
 use PhpParser\Node\Scalar\String_;
+use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\NodeFinder;
 use PHPStan\Analyser\Scope;
@@ -16,6 +18,7 @@ use PHPStan\Parser\Parser;
 use PHPStan\PhpDoc\ResolvedPhpDocBlock;
 use PHPStan\PhpDocParser\Ast\PhpDoc\PhpDocTagNode;
 use PHPStan\Reflection\ClassReflection;
+use PHPStan\Reflection\ExtendedMethodReflection;
 use PHPStan\Reflection\MissingMethodFromReflectionException;
 use PHPStan\Reflection\ReflectionProvider;
 use PHPStan\Rules\IdentifierRuleError;
@@ -147,13 +150,24 @@ class DataProviderHelper
 		}
 
 		if (!$dataProviderMethodReflection->isPublic()) {
-			$errors[] = RuleErrorBuilder::message(sprintf(
+			$errorBuilder = RuleErrorBuilder::message(sprintf(
 				'@dataProvider %s related method must be public.',
 				$dataProviderValue,
 			))
 				->line($lineNumber)
-				->identifier('phpunit.dataProviderPublic')
-				->build();
+				->identifier('phpunit.dataProviderPublic');
+
+			$methodNodeAndFile = $this->findMethodNode($dataProviderMethodReflection);
+			if ($methodNodeAndFile !== null) {
+				[$methodNode, $fileName] = $methodNodeAndFile;
+				$errorBuilder->fixNode($methodNode, static function (ClassMethod $methodNode) {
+					$methodNode->flags &= ~Modifiers::VISIBILITY_MASK;
+					$methodNode->flags |= Modifiers::PUBLIC;
+
+					return $methodNode;
+				}, $fileName);
+			}
+			$errors[] = $errorBuilder->build();
 		}
 
 		if (
@@ -168,24 +182,54 @@ class DataProviderHelper
 				->line($lineNumber)
 				->identifier('phpunit.dataProviderStatic');
 
-			$dataProviderMethodReflectionDeclaringClass = $dataProviderMethodReflection->getDeclaringClass();
-			if ($dataProviderMethodReflectionDeclaringClass->getFileName() !== null) {
-				$stmts = $this->parser->parseFile($dataProviderMethodReflectionDeclaringClass->getFileName());
-				$nodeFinder = new NodeFinder();
-				/** @var ClassMethod|null $methodNode */
-				$methodNode = $nodeFinder->findFirst($stmts, static fn ($node) => $node instanceof ClassMethod && $node->name->toString() === $dataProviderMethodReflection->getName());
-				if ($methodNode !== null) {
-					$errorBuilder->fixNode($methodNode, static function (ClassMethod $methodNode) {
-						$methodNode->flags |= Modifiers::STATIC;
+			$methodNodeAndFile = $this->findMethodNode($dataProviderMethodReflection);
+			if ($methodNodeAndFile !== null) {
+				[$methodNode, $fileName] = $methodNodeAndFile;
+				$errorBuilder->fixNode($methodNode, static function (ClassMethod $methodNode) {
+					$methodNode->flags |= Modifiers::STATIC;
 
-						return $methodNode;
-					});
-				}
+					return $methodNode;
+				}, $fileName);
 			}
 			$errors[] = $errorBuilder->build();
 		}
 
 		return $errors;
+	}
+
+	/**
+	 * @return array{ClassMethod, string}|null
+	 */
+	private function findMethodNode(ExtendedMethodReflection $methodReflection): ?array
+	{
+		// a method from a trait is declared in the trait, which can be in another file
+		$nativeMethod = $methodReflection->getDeclaringClass()->getNativeReflection()->getMethod($methodReflection->getName())->getBetterReflection();
+		$fileName = $nativeMethod->getFileName();
+		if ($fileName === null) {
+			return null;
+		}
+
+		$stmts = $this->parser->parseFile($fileName);
+		$className = $nativeMethod->getDeclaringClass()->getName();
+		$nodeFinder = new NodeFinder();
+
+		/** @var ClassLike|null $classNode */
+		$classNode = $nodeFinder->findFirst(
+			$stmts,
+			static fn (Node $node): bool => $node instanceof ClassLike
+				&& $node->namespacedName !== null
+				&& $node->namespacedName->toString() === $className,
+		);
+		if ($classNode === null) {
+			return null;
+		}
+
+		$methodNode = $classNode->getMethod($methodReflection->getName());
+		if ($methodNode === null) {
+			return null;
+		}
+
+		return [$methodNode, $fileName];
 	}
 
 	private function getDataProviderAnnotationValue(PhpDocTagNode $phpDocTag): ?string

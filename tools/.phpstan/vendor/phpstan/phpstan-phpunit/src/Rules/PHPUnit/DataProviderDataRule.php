@@ -3,9 +3,11 @@
 namespace PHPStan\Rules\PHPUnit;
 
 use PhpParser\Node;
+use PHPStan\Analyser\NodeCallbackInvoker;
 use PHPStan\Analyser\Scope;
 use PHPStan\BetterReflection\Reflection\ReflectionMethod;
 use PHPStan\Node\Expr\TypeExpr;
+use PHPStan\Reflection\ClassReflection;
 use PHPStan\Rules\MultipleNodeTypesRule;
 use PHPStan\Type\ObjectType;
 use PHPStan\Type\Type;
@@ -57,20 +59,33 @@ class DataProviderDataRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		if ($scope->getFunction() === null) {
+		$classReflection = $scope->getClassReflection();
+		if ($classReflection === null) {
+			return [];
+		}
+
+		$method = $scope->getFunction();
+		if ($method === null) {
+			$testMethodWithProviderClosure = $this->findTestMethodWithDataProviderClosure($node, $scope, $classReflection);
+			if ($testMethodWithProviderClosure === null) {
+				return [];
+			}
+
+			[$testMethod, $validateArgumentCount] = $testMethodWithProviderClosure;
+			$this->checkDataProviderData(
+				$node,
+				$scope,
+				$classReflection,
+				[[$testMethod, !$validateArgumentCount && !$testMethod->isVariadic()]],
+			);
+
 			return [];
 		}
 		if ($scope->isInAnonymousFunction()) {
 			return [];
 		}
 
-		$classReflection = $scope->getClassReflection();
-		if ($classReflection === null) {
-			return [];
-		}
-
 		$testWithProviderMethods = [];
-		$method = $scope->getFunction();
 		$testMethods = $this->testMethodsHelper->getTestMethods($classReflection, $scope);
 		foreach ($testMethods as $testMethod) {
 			foreach ($this->dataProviderHelper->getDataProviderMethods($scope, $testMethod, $classReflection) as [, $providerMethodName]) {
@@ -85,15 +100,36 @@ class DataProviderDataRule implements MultipleNodeTypesRule
 			return [];
 		}
 
-		$arraysTypes = $this->buildArrayTypesFromNode($node, $scope);
-		if ($arraysTypes === []) {
-			return [];
-		}
-
 		$maxNumberOfParameters = $this->getMaxNumberOfParameters($testWithProviderMethods);
 
+		$testMethodsToCheck = [];
 		foreach ($testWithProviderMethods as $testWithProviderMethod) {
-			$numberOfParameters = $testWithProviderMethod->getNumberOfParameters();
+			$testMethodsToCheck[] = [
+				$testWithProviderMethod,
+				!$testWithProviderMethod->isVariadic()
+				&& $testWithProviderMethod->getNumberOfParameters() !== $maxNumberOfParameters,
+			];
+		}
+
+		$this->checkDataProviderData($node, $scope, $classReflection, $testMethodsToCheck);
+
+		return [];
+	}
+
+	/**
+	 * @param Node\Stmt\Return_|Node\Expr\Yield_|Node\Expr\YieldFrom $node
+	 * @param Scope&NodeCallbackInvoker $scope
+	 * @param list<array{ReflectionMethod, bool}> $testMethods test methods with a flag whether to trim arguments to the number of parameters
+	 */
+	private function checkDataProviderData(Node $node, Scope $scope, ClassReflection $classReflection, array $testMethods): void
+	{
+		$arraysTypes = $this->buildArrayTypesFromNode($node, $scope);
+		if ($arraysTypes === []) {
+			return;
+		}
+
+		foreach ($testMethods as [$testMethod, $trimArgs]) {
+			$numberOfParameters = $testMethod->getNumberOfParameters();
 
 			foreach ($arraysTypes as [$startLine, $arraysType]) {
 				$args = $this->arrayItemsToArgs($arraysType, $numberOfParameters);
@@ -101,23 +137,63 @@ class DataProviderDataRule implements MultipleNodeTypesRule
 					continue;
 				}
 
-				if (
-					!$testWithProviderMethod->isVariadic()
-					&& $numberOfParameters !== $maxNumberOfParameters
-				) {
+				if ($trimArgs) {
 					$args = array_slice($args, 0, $numberOfParameters);
 				}
 
 				$scope->invokeNodeCallback(new Node\Expr\MethodCall(
 					new TypeExpr(new ObjectType($classReflection->getName())),
-					$testWithProviderMethod->getName(),
+					$testMethod->getName(),
 					$args,
 					['startLine' => $startLine],
 				));
 			}
 		}
+	}
 
-		return [];
+	/**
+	 * Finds the test method whose #[DataProviderClosure] attribute contains the closure
+	 * the given node is directly declared in.
+	 *
+	 * @return array{ReflectionMethod, bool}|null test method and whether the argument count should be validated
+	 */
+	private function findTestMethodWithDataProviderClosure(Node $node, Scope $scope, ClassReflection $classReflection): ?array
+	{
+		if (!$scope->isInAnonymousFunction()) {
+			return null;
+		}
+
+		// test methods declared in traits are not considered by TestMethodsHelper.
+		// line numbers of a trait would also be compared with closures of the using class file.
+		if ($scope->isInTrait()) {
+			return null;
+		}
+
+		// skip closures nested within the data provider closure
+		$parentScope = $scope->getParentScope();
+		if ($parentScope === null || $parentScope->isInAnonymousFunction()) {
+			return null;
+		}
+
+		$nodeStartPos = $node->getStartFilePos();
+		$testMethods = $this->testMethodsHelper->getTestMethods($classReflection, $scope);
+		foreach ($testMethods as $testMethod) {
+			foreach ($this->dataProviderHelper->getDataProviderClosures($testMethod) as [$closure, $validateArgumentCount]) {
+				if (
+					$nodeStartPos < $closure->getStartFilePos()
+					|| $nodeStartPos > $closure->getEndFilePos()
+				) {
+					continue;
+				}
+
+				return [
+					$testMethod,
+					$validateArgumentCount === null || !$scope->getType($validateArgumentCount)->isFalse()->yes(),
+				];
+			}
+		}
+
+		return null;
 	}
 
 	/**

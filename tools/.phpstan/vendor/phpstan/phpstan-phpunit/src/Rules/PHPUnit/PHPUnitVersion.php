@@ -42,6 +42,11 @@ class PHPUnitVersion
 		return TrinaryLogic::createFromBoolean($this->majorVersion >= 10);
 	}
 
+	public function supportsDataProviderClosureAttribute(): TrinaryLogic
+	{
+		return $this->minVersion(13, 4);
+	}
+
 	public function supportsTestAttribute(): TrinaryLogic
 	{
 		if ($this->majorVersion === null) {

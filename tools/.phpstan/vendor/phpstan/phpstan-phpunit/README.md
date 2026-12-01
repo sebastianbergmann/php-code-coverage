@@ -105,3 +105,45 @@ To perform framework-specific checks, include also this file:
 ```
 
 </details>
+
+## Enabling rules one-by-one
+
+All rules from `rules.neon` are enabled by default. Each of them can be disabled individually:
+
+```neon
+parameters:
+	phpunit:
+		assertSameWithCount: false
+```
+
+To enable only the rules you want, disable all of them and then turn the ones you want back on:
+
+```neon
+parameters:
+	phpunit:
+		allRules: false
+		classCoversExists: true
+```
+
+Rules added in future releases are covered by `allRules` as well, so with `allRules: false` no new rule is enabled until you opt in.
+
+| Parameter | Rule | Enabled by default |
+|---|---|---|
+| `assertSameBooleanExpected` | `AssertSameBooleanExpectedRule` | yes |
+| `assertSameNullExpected` | `AssertSameNullExpectedRule` | yes |
+| `assertSameWithCount` | `AssertSameWithCountRule` | yes |
+| `classCoversExists` | `ClassCoversExistsRule` | yes |
+| `classMethodCoversExists` | `ClassMethodCoversExistsRule` | yes |
+| `mockMethodCall` | `MockMethodCallRule` | yes |
+| `noMissingSpaceInClassAnnotation` | `NoMissingSpaceInClassAnnotationRule` | yes |
+| `noMissingSpaceInMethodAnnotation` | `NoMissingSpaceInMethodAnnotationRule` | yes |
+| `shouldCallParentMethods` | `ShouldCallParentMethodsRule` | yes |
+| `dataProviderDeclaration` | `DataProviderDeclarationRule` | yes |
+| `attributeRequiresPhpVersion` | `AttributeRequiresPhpVersionRule` | yes |
+| `dataProviderData` | `DataProviderDataRule` | with [Bleeding Edge](https://phpstan.org/blog/what-is-bleeding-edge) |
+| `classAttributeRequiresPhpVersion` | `ClassAttributeRequiresPhpVersionRule` | with Bleeding Edge |
+| `emptyDataProvider` | `EmptyDataProviderRule` | with Bleeding Edge |
+| `assertEqualsIsDiscouraged` | `AssertEqualsIsDiscouragedRule` | with Bleeding Edge and [phpstan-strict-rules](https://github.com/phpstan/phpstan-strict-rules) |
+| `assertEmptyIsDiscouraged` | `AssertEmptyIsDiscouragedRule` | with Bleeding Edge and phpstan-strict-rules |
+
+Setting a parameter to `true` enables the rule regardless of Bleeding Edge and phpstan-strict-rules.

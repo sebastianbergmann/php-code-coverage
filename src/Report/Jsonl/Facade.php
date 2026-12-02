@@ -63,6 +63,15 @@ final class Facade
      * relies on this version. Adding an optional key does not break one.
      */
     private const int SCHEMA_VERSION = 1;
+    private readonly bool $gapsOnly;
+
+    /**
+     * @param bool $gapsOnly Whether only what is not covered is reported: coverage.jsonl then has no record for a file that has nothing that is not covered, and no record for a symbol that is covered
+     */
+    public function __construct(bool $gapsOnly = false)
+    {
+        $this->gapsOnly = $gapsOnly;
+    }
 
     /**
      * @param non-empty-string $target
@@ -155,7 +164,16 @@ final class Facade
     private function coverageRecords(array $files): Generator
     {
         foreach ($files as $path => $file) {
-            yield $this->fileRecord($file, $path);
+            $record = $this->fileRecord($file, $path);
+
+            // Symbols that are covered are left out when only gaps are
+            // reported: a file without lines that are not covered and
+            // without symbols has nothing that is not covered
+            if ($this->gapsOnly && !isset($record['uncovered']) && !isset($record['symbols'])) {
+                continue;
+            }
+
+            yield $record;
         }
     }
 
@@ -236,6 +254,7 @@ final class Facade
             'generatedAt'     => $generatedAt->format(DateTimeInterface::ATOM),
             'sourceRoot'      => $this->ensureUtf8(str_replace(DIRECTORY_SEPARATOR, '/', $sourceRoot)),
             'branchCoverage'  => $this->collectedBranchCoverage($files),
+            'gapsOnly'        => $this->gapsOnly,
             'files'           => count($files),
             'executableLines' => $report->numberOfExecutableLines(),
             'executedLines'   => $report->numberOfExecutedLines(),
@@ -370,6 +389,10 @@ final class Facade
                 continue;
             }
 
+            if ($this->gapsOnly && $record['state'] === 'covered') {
+                continue;
+            }
+
             $records[] = $record;
         }
 
@@ -381,7 +404,7 @@ final class Facade
      * @param array<positive-int, true>                                $linesOfUncoveredStatements the lines that are reported as not covered without being counted as executable lines, see linesOfUncoveredStatements()
      * @param ?array<int, ProcessedBranchCoverageData>                 $branches                   null when the driver collected no branch coverage
      *
-     * @return ?array<string, mixed>
+     * @return ?array{name: string, lines: non-empty-string, state: 'covered'|'partial'|'uncovered', uncovered?: list<non-empty-string>, branches?: array{executed: int, total: int, uncovered?: list<non-empty-string>}}
      */
     private function symbolRecord(string $name, int $startLine, int $endLine, array $lineCoverage, array $linesOfUncoveredStatements, ?array $branches): ?array
     {

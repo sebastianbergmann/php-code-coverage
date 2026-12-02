@@ -356,6 +356,136 @@ final class FacadeTest extends TestCase
         );
     }
 
+    public function testDoesNotReportFileThatHasNothingThatIsNotCoveredWhenOnlyGapsAreReported(): void
+    {
+        $root = new DirectoryNode('/path/to/src');
+
+        $root->addFile($this->file('Covered.php', $root, [1 => [0 => 1], 2 => [0 => 1]]));
+        $root->addFile($this->file('NotCovered.php', $root, [1 => [0 => 1], 2 => []]));
+
+        $this->assertSame(
+            [
+                ['file' => 'NotCovered.php', 'executable' => 2, 'executed' => 1, 'uncovered' => ['2']],
+            ],
+            $this->coverageRecords($root, true),
+        );
+    }
+
+    public function testDoesNotReportSymbolThatIsCoveredWhenOnlyGapsAreReported(): void
+    {
+        $report = $this->reportForFileWithFunctions(
+            [2 => [], 5 => [0 => 1], 8 => [0 => 1], 9 => []],
+            [
+                'f' => new Function_('f', 'f', '', 1, 3, 'function f(): void', 1),
+                'g' => new Function_('g', 'g', '', 4, 6, 'function g(): void', 1),
+                'h' => new Function_('h', 'h', '', 7, 10, 'function h(): void', 2),
+            ],
+        );
+
+        $this->assertSame(
+            [
+                [
+                    'file'       => 'functions.php',
+                    'executable' => 4,
+                    'executed'   => 2,
+                    'uncovered'  => ['2', '9'],
+                    'symbols'    => [
+                        ['name' => 'f', 'lines' => '1-3', 'state' => 'uncovered'],
+                        ['name' => 'h', 'lines' => '7-10', 'state' => 'partial', 'uncovered' => ['9']],
+                    ],
+                ],
+            ],
+            $this->coverageRecords($report, true),
+        );
+    }
+
+    /**
+     * Every line of the function was executed, but the edge out of the
+     * decision on line 2 that leads to the branch on line 4 was never taken.
+     */
+    public function testReportsFileOfWhichEveryLineWasExecutedButNotEveryBranchWhenOnlyGapsAreReported(): void
+    {
+        $report = $this->reportForFileWithFunctions(
+            [2 => [0 => 1], 3 => [0 => 1]],
+            ['f' => new Function_('f', 'f', '', 1, 5, 'function f(): void', 2)],
+            [
+                'f' => new ProcessedFunctionCoverageData(
+                    [
+                        0 => new ProcessedBranchCoverageData(0, 2, 2, 2, [0 => 1], [0 => 1, 1 => 2], [0 => 1, 1 => 0]),
+                        1 => new ProcessedBranchCoverageData(3, 4, 3, 3, [0 => 1], [], []),
+                        2 => new ProcessedBranchCoverageData(5, 6, 4, 4, [], [], []),
+                    ],
+                    [],
+                ),
+            ],
+        );
+
+        $this->assertSame(
+            [
+                [
+                    'file'       => 'functions.php',
+                    'executable' => 2,
+                    'executed'   => 2,
+                    'symbols'    => [
+                        [
+                            'name'     => 'f',
+                            'lines'    => '1-5',
+                            'state'    => 'partial',
+                            'branches' => ['executed' => 2, 'total' => 3, 'uncovered' => ['2', '4']],
+                        ],
+                    ],
+                ],
+            ],
+            $this->coverageRecords($report, true),
+        );
+    }
+
+    public function testWritesNoRecordsWhenThereIsNothingThatIsNotCoveredAndOnlyGapsAreReported(): void
+    {
+        $report = $this->reportForFileWithFunctions(
+            [2 => [0 => 1]],
+            ['f' => new Function_('f', 'f', '', 1, 3, 'function f(): void', 1)],
+        );
+
+        $this->assertSame(
+            '',
+            file_get_contents($this->process($report, 'report', null, true) . DIRECTORY_SEPARATOR . 'coverage.jsonl'),
+        );
+    }
+
+    public function testReportsWhichLinesAreCoveredByWhichTestNoMatterWhetherOnlyGapsAreReported(): void
+    {
+        $report = $this->getLineCoverageForBankAccount()->getReport();
+
+        $this->assertSame(
+            file_get_contents($this->process($report, 'everything') . DIRECTORY_SEPARATOR . 'tests.jsonl'),
+            file_get_contents($this->process($report, 'gaps-only', null, true) . DIRECTORY_SEPARATOR . 'tests.jsonl'),
+        );
+    }
+
+    /**
+     * A consumer has to be able to tell a file that is not reported because
+     * it has nothing that is not covered from a file that is not part of the
+     * report.
+     */
+    public function testTellsWhetherOnlyGapsAreReported(): void
+    {
+        $report = $this->getLineCoverageForBankAccount()->getReport();
+
+        $this->assertFalse($this->meta($this->process($report, 'everything'), 'gapsOnly'));
+        $this->assertTrue($this->meta($this->process($report, 'gaps-only', null, true), 'gapsOnly'));
+    }
+
+    public function testCountsAllFilesNoMatterWhetherOnlyGapsAreReported(): void
+    {
+        $root = new DirectoryNode('/path/to/src');
+
+        $root->addFile($this->file('Covered.php', $root, [1 => [0 => 1], 2 => [0 => 1]]));
+        $root->addFile($this->file('NotCovered.php', $root, [1 => [0 => 1], 2 => []]));
+
+        $this->assertSame(2, $this->meta($this->process($root, 'report', null, true), 'files'));
+    }
+
     public function testCannotWriteRecordsToFileThatCannotBeOpened(): void
     {
         $target = TEST_FILES_PATH . 'tmp' . DIRECTORY_SEPARATOR . 'report';
@@ -368,13 +498,27 @@ final class FacadeTest extends TestCase
         (new Facade)->process($this->getLineCoverageForBankAccount()->getReport(), $target);
     }
 
-    private function process(DirectoryNode $report, string $directory = 'report', ?DateTimeImmutable $generatedAt = null): string
+    private function process(DirectoryNode $report, string $directory = 'report', ?DateTimeImmutable $generatedAt = null, bool $gapsOnly = false): string
     {
         $target = TEST_FILES_PATH . 'tmp' . DIRECTORY_SEPARATOR . $directory;
 
-        (new Facade)->process($report, $target, $generatedAt);
+        new Facade($gapsOnly)->process($report, $target, $generatedAt);
 
         return $target;
+    }
+
+    private function meta(string $target, string $key): mixed
+    {
+        $contents = file_get_contents($target . DIRECTORY_SEPARATOR . 'meta.json');
+
+        $this->assertNotFalse($contents);
+
+        $meta = json_decode($contents, true, 512, JSON_THROW_ON_ERROR);
+
+        $this->assertIsArray($meta);
+        $this->assertArrayHasKey($key, $meta);
+
+        return $meta[$key];
     }
 
     /**
@@ -392,11 +536,11 @@ final class FacadeTest extends TestCase
     /**
      * @return list<mixed>
      */
-    private function coverageRecords(DirectoryNode $report): array
+    private function coverageRecords(DirectoryNode $report, bool $gapsOnly = false): array
     {
         $records = [];
 
-        foreach ($this->linesOf($this->process($report) . DIRECTORY_SEPARATOR . 'coverage.jsonl') as $line) {
+        foreach ($this->linesOf($this->process($report, 'report', null, $gapsOnly) . DIRECTORY_SEPARATOR . 'coverage.jsonl') as $line) {
             $records[] = json_decode($line, true, 512, JSON_THROW_ON_ERROR);
         }
 

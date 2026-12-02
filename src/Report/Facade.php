@@ -98,10 +98,11 @@ final readonly class Facade
 
     /**
      * @param non-empty-string $target
+     * @param bool             $gapsOnly Whether only what is not covered is reported
      */
-    public function renderJsonl(string $target): void
+    public function renderJsonl(string $target, bool $gapsOnly = false): void
     {
-        (new JsonlFacade)->process(
+        new JsonlFacade($gapsOnly)->process(
             $this->report,
             $target,
         );

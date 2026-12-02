@@ -31,6 +31,8 @@ All notable changes are documented in this file using the [Keep a CHANGELOG](htt
 * `Report\Facade::filesThatWereNotFound()` returns the files for which there is code coverage data, but which are not part of the report because they could not be found. This is the case, for instance, when a report is generated from serialized code coverage data in a location other than the one the data was collected in
 * The HTML report shows, next to a line that is covered, how many tests cover it. When the driver collects hit counts, it shows how often the line was executed instead. Numbers of 1000 and more are abbreviated (`1.23k`, for example), the exact number is shown in the popover that lists the tests that cover the line
 * The HTML report has navigation between the pieces of code that are not covered: the `n` and `p` keys, and two buttons, jump to the next and to the previous one. In the views for branch coverage and path coverage, lines that are only partially covered are included
+* The JSONL report can be limited to what is not covered: `Report\Facade::renderJsonl()` has an optional `$gapsOnly` parameter. When it is `true`, `coverage.jsonl` has no record for a file that has nothing that is not covered, and no record for a symbol that is covered. `tests.jsonl` is not affected
+* `meta.json` of the JSONL report has a `gapsOnly` key that tells whether only what is not covered is reported, so that a file without a record in `coverage.jsonl` can be told apart from a file that is not part of the report
 
 #### Static Analysis
 

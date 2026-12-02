@@ -4,6 +4,7 @@
     "generatedAt": "%s",
     "sourceRoot": "%s",
     "branchCoverage": true,
+    "gapsOnly": false,
     "files": 1,
     "executableLines": 8,
     "executedLines": 5

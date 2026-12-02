@@ -267,6 +267,19 @@ final class FacadeTest extends TestCase
         $this->assertFileExists($target . DIRECTORY_SEPARATOR . 'tests.jsonl');
     }
 
+    public function testRenderJsonlThatOnlyReportsGaps(): void
+    {
+        $facade = Facade::fromObject($this->getLineCoverageForBankAccount());
+        $target = TEST_FILES_PATH . 'tmp';
+
+        $facade->renderJsonl($target, true);
+
+        $this->assertSame(
+            '{"file":"BankAccount.php","executable":8,"executed":5,"uncovered":["13-14","16"],"symbols":[{"name":"BankAccount::setBalance","lines":"11-18","state":"uncovered"}]}' . "\n",
+            file_get_contents($target . DIRECTORY_SEPARATOR . 'coverage.jsonl'),
+        );
+    }
+
     /**
      * Only line 4 of the statement on lines 4 to 8 has code coverage data,
      * line 6 is ignored using an annotation.

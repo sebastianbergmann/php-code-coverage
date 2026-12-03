@@ -923,9 +923,9 @@ table.crap .number {
     fill: currentColor;
 }
 
-/* -------------------------------------------------------------- navigation between code that is not covered */
+/* -------------------------------------------------------------- navigation in the source code */
 
-.uncovered-nav {
+.source-nav {
     position: fixed;
     right: 4.25rem;
     bottom: 1.25rem;
@@ -942,26 +942,32 @@ table.crap .number {
     font-size: 0.75rem;
 }
 
-.uncovered-nav button {
+.source-nav button {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 1.5rem;
     height: 1.5rem;
     padding: 0;
     border: 0;
-    border-radius: 50%;
+    border-radius: 999px;
     background: none;
     color: inherit;
+    font: inherit;
+    white-space: nowrap;
     cursor: pointer;
 }
 
-.uncovered-nav button:hover {
+.source-nav button:hover {
     color: var(--text);
 }
 
-.uncovered-nav svg {
+.source-nav svg {
     fill: currentColor;
+}
+
+.uncovered-nav-previous,
+.uncovered-nav-next {
+    width: 1.5rem;
 }
 
 .uncovered-nav-next svg {
@@ -973,6 +979,73 @@ table.crap .number {
     font-variant-numeric: tabular-nums;
     text-align: center;
     white-space: nowrap;
+}
+
+.source-nav .go-to-line-button {
+    padding: 0 0.375rem;
+}
+
+/* separated from the navigation between code that is not covered */
+.source-nav .go-to-line-button:not(:first-child) {
+    margin-left: 0.25rem;
+    padding-left: 0.625rem;
+    border-left: 1px solid var(--border);
+    border-radius: 0;
+}
+
+/* -------------------------------------------------------------- go to a line */
+
+dialog.go-to-line {
+    margin-top: 20vh;
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background-color: var(--surface-raised);
+    color: var(--text);
+    box-shadow: var(--shadow);
+    font-size: 0.8125rem;
+}
+
+dialog.go-to-line::backdrop {
+    background-color: rgb(0 0 0 / 25%);
+}
+
+.go-to-line form {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+}
+
+.go-to-line label {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.go-to-line input {
+    width: 7rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background-color: var(--background);
+    color: var(--text);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+}
+
+.go-to-line button {
+    padding: 0.25rem 0.6875rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background-color: var(--background);
+    color: var(--text-muted);
+    font: inherit;
+    cursor: pointer;
+}
+
+.go-to-line button:hover {
+    border-color: var(--border-strong);
+    color: var(--text);
 }
 
 /* -------------------------------------------------------------- narrow viewports */

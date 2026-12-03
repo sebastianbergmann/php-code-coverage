@@ -1,7 +1,8 @@
 /*
  * Interactions of the source code views: popovers that list the tests that
  * cover a line, highlighting of a path in a control flow graph, navigation
- * between code that is not covered, and the "back to the top" button.
+ * between code that is not covered, going to a line, and the "back to the
+ * top" button.
  */
 'use strict';
 
@@ -163,6 +164,41 @@
         });
     });
 
+    /* ------------------------------------------------------ keyboard shortcuts */
+
+    /*
+     * A key is not a shortcut while it is used for something else: together
+     * with a modifier, while text is entered, and while a dialog is open.
+     */
+    function isShortcut(event) {
+        if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) {
+            return false;
+        }
+
+        if (document.querySelector('dialog[open]') !== null) {
+            return false;
+        }
+
+        return !(event.target instanceof Element && event.target.closest('textarea, select, [contenteditable], input:not([type="checkbox"]):not([type="radio"])') !== null);
+    }
+
+    /* ------------------------------------------- navigation in the source code */
+
+    /*
+     * The controls for the navigation between code that is not covered and
+     * the button that asks for the line to go to are shown together.
+     */
+    var navigation = null;
+
+    if (document.querySelector('table.source td.line-number a') !== null) {
+        navigation = document.createElement('nav');
+
+        navigation.className = 'source-nav';
+        navigation.setAttribute('aria-label', 'Navigation in the source code');
+
+        document.body.appendChild(navigation);
+    }
+
     /* ----------------------------------- navigation between code that is not covered */
 
     /*
@@ -216,7 +252,6 @@
         var arrow = '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 3.5 14 11H2z"/></svg>';
         var current = -1;
 
-        var navigation = document.createElement('nav');
         var counter = document.createElement('span');
 
         var button = function (className, label, key) {
@@ -233,15 +268,11 @@
         var previous = button('uncovered-nav-previous', 'Previous ' + what, 'p');
         var next = button('uncovered-nav-next', 'Next ' + what, 'n');
 
-        navigation.className = 'uncovered-nav';
-        navigation.setAttribute('aria-label', 'Navigation between ' + what);
-
         counter.className = 'uncovered-nav-counter';
         counter.setAttribute('aria-live', 'polite');
         counter.textContent = '\u2013 / ' + stops.length;
 
         navigation.append(previous, counter, next);
-        document.body.appendChild(navigation);
 
         var isVisible = function (row) {
             var box = row.getBoundingClientRect();
@@ -309,11 +340,7 @@
         });
 
         document.addEventListener('keydown', function (event) {
-            if (event.defaultPrevented || event.ctrlKey || event.altKey || event.metaKey) {
-                return;
-            }
-
-            if (event.target instanceof Element && event.target.closest('textarea, select, [contenteditable], input:not([type="checkbox"]):not([type="radio"])') !== null) {
+            if (!isShortcut(event)) {
                 return;
             }
 
@@ -322,6 +349,122 @@
             } else if (event.key === 'p' || event.key === 'N') {
                 go(-1);
             }
+        });
+    }
+
+    /* ------------------------------------------------------------ go to a line */
+
+    if (navigation !== null) {
+        var lineDialog = null;
+        var lineInput = null;
+
+        /*
+         * The page for a class also shows the code that the class inherits
+         * from its parent classes and uses from traits. The lines of that
+         * code have an anchor with a prefix and come after the lines of the
+         * class, so that a line of the class is found first.
+         */
+        var anchorOf = function (line) {
+            return document.querySelector(
+                'table.source td.line-number a[id="' + line + '"], ' +
+                'table.source td.line-number a[id$="-' + line + '"]'
+            );
+        };
+
+        var buildLineDialog = function () {
+            lineDialog = document.createElement('dialog');
+
+            lineDialog.className = 'go-to-line';
+            lineDialog.setAttribute('aria-label', 'Go to line');
+            lineDialog.innerHTML =
+                '<form method="dialog">' +
+                '<label for="go-to-line-input">Go to line</label>' +
+                '<input id="go-to-line-input" type="text" inputmode="numeric" autocomplete="off" required>' +
+                '<button type="submit">Go</button>' +
+                '</form>';
+
+            lineInput = lineDialog.querySelector('input');
+
+            lineInput.addEventListener('input', function () {
+                lineInput.setCustomValidity('');
+            });
+
+            lineDialog.querySelector('form').addEventListener('submit', function (event) {
+                event.preventDefault();
+
+                var value = lineInput.value.trim();
+                var isNumber = /^\d+$/.test(value);
+                var anchor = isNumber ? anchorOf(parseInt(value, 10)) : null;
+
+                if (anchor === null) {
+                    lineInput.setCustomValidity(isNumber ? 'This page has no line ' + value : 'Enter a line number');
+                    lineInput.reportValidity();
+
+                    return;
+                }
+
+                lineDialog.close();
+
+                // The line becomes the target of the page: it is highlighted and can be linked to
+                location.hash = '#' + anchor.id;
+
+                anchor.closest('tr').scrollIntoView({block: 'center'});
+            });
+
+            /*
+             * A click next to the dialog closes it. Text that is selected
+             * with a drag that ends next to the dialog does not.
+             */
+            var pressedBackdrop = false;
+
+            lineDialog.addEventListener('pointerdown', function (event) {
+                pressedBackdrop = event.target === lineDialog;
+            });
+
+            lineDialog.addEventListener('click', function (event) {
+                if (pressedBackdrop && event.target === lineDialog) {
+                    lineDialog.close();
+                }
+            });
+
+            document.body.appendChild(lineDialog);
+        };
+
+        var askForLine = function () {
+            if (lineDialog === null) {
+                buildLineDialog();
+            }
+
+            if (lineDialog.open) {
+                return;
+            }
+
+            lineInput.value = '';
+            lineInput.setCustomValidity('');
+
+            lineDialog.showModal();
+        };
+
+        var lineButton = document.createElement('button');
+
+        lineButton.type = 'button';
+        lineButton.className = 'go-to-line-button';
+        lineButton.title = 'Go to line (l)';
+        lineButton.textContent = 'Go to line';
+
+        lineButton.addEventListener('click', askForLine);
+
+        navigation.appendChild(lineButton);
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key !== 'l' || !isShortcut(event)) {
+                return;
+            }
+
+            // Without this, the key is entered into the field that gets the focus
+            event.preventDefault();
+
+            askForLine();
         });
     }
 

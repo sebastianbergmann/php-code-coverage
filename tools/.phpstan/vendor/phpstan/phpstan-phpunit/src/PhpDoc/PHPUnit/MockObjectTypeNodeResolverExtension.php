@@ -14,6 +14,7 @@ use PHPStan\Type\Type;
 use PHPStan\Type\TypeCombinator;
 use function array_key_exists;
 use function count;
+use function strpos;
 
 class MockObjectTypeNodeResolverExtension implements TypeNodeResolverExtension, TypeNodeResolverAwareExtension
 {
@@ -34,6 +35,18 @@ class MockObjectTypeNodeResolverExtension implements TypeNodeResolverExtension, 
 	{
 		if (!$typeNode instanceof UnionTypeNode) {
 			return null;
+		}
+
+		// The conversion is meant for test doubles documented as Foo|MockObject in users' code.
+		// In PHPUnit and PHPStan themselves a union of test double interfaces is meant as a union,
+		// such as @phpstan-sealed MockObject|StubInternal on the Stub interface.
+		$namespace = $nameScope->getNamespace();
+		if ($namespace !== null) {
+			foreach (['PHPUnit\\', 'PHPStan\\', 'SebastianBergmann\\'] as $vendorNamespace) {
+				if (strpos($namespace . '\\', $vendorNamespace) === 0) {
+					return null;
+				}
+			}
 		}
 
 		static $mockClassNames = [

@@ -7,6 +7,7 @@ All notable changes are documented in this file using the [Keep a CHANGELOG](htt
 ### Fixed
 
 * [#1430](https://github.com/sebastianbergmann/php-code-coverage/issues/1430): Method that returns a multi-line heredoc or nowdoc is reported as not covered
+* Method that returns a multi-line heredoc or nowdoc that starts with an empty line is reported as not covered
 
 ## [14.6.0] - 2026-12-04
 

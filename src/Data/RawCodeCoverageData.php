@@ -9,6 +9,7 @@
  */
 namespace SebastianBergmann\CodeCoverage\Data;
 
+use const T_START_HEREDOC;
 use function array_diff_key;
 use function array_intersect_key;
 use function array_is_list;
@@ -17,10 +18,13 @@ use function assert;
 use function explode;
 use function file_get_contents;
 use function in_array;
+use function is_array;
 use function is_file;
 use function preg_replace;
+use function str_contains;
 use function str_ends_with;
 use function str_starts_with;
+use function token_get_all;
 use function trim;
 use SebastianBergmann\CodeCoverage\Driver\Driver;
 use SebastianBergmann\CodeCoverage\StaticAnalysis\FileAnalyser;
@@ -414,6 +418,10 @@ final class RawCodeCoverageData
      * implementation detail therefore needs to be masked which is done here by simply ensuring that all empty lines
      * are skipped over for coverage purposes.
      *
+     * The empty line that follows the opening line of a heredoc or nowdoc is not skipped: PHP attributes the heredoc
+     * or nowdoc to that line, and with it the code of the statement that is compiled after it (the return of
+     * return <<<'TEXT', for instance). That line may be the only line that a driver reports for the statement.
+     *
      * @see https://github.com/sebastianbergmann/php-code-coverage/issues/799
      */
     public function skipEmptyLines(): void
@@ -483,10 +491,11 @@ final class RawCodeCoverageData
             $sourceCode = is_file($filename) ? file_get_contents($filename) : false;
 
             if ($sourceCode !== false) {
-                $sourceLines = explode("\n", $sourceCode);
+                $sourceLines                                 = explode("\n", $sourceCode);
+                $linesThatFollowOpeningLineOfHeredocOrNowdoc = $this->linesThatFollowOpeningLineOfHeredocOrNowdoc($sourceCode);
 
                 foreach ($sourceLines as $line => $source) {
-                    if (trim($source) === '') {
+                    if (trim($source) === '' && !isset($linesThatFollowOpeningLineOfHeredocOrNowdoc[$line + 1])) {
                         self::$emptyLineCache[$filename][] = ($line + 1);
                     }
                 }
@@ -494,6 +503,28 @@ final class RawCodeCoverageData
         }
 
         return self::$emptyLineCache[$filename];
+    }
+
+    /**
+     * Only source code that contains the token that opens a heredoc or nowdoc is tokenized.
+     *
+     * @return array<int, true>
+     */
+    private function linesThatFollowOpeningLineOfHeredocOrNowdoc(string $sourceCode): array
+    {
+        if (!str_contains($sourceCode, '<<<')) {
+            return [];
+        }
+
+        $lines = [];
+
+        foreach (token_get_all($sourceCode) as $token) {
+            if (is_array($token) && $token[0] === T_START_HEREDOC) {
+                $lines[$token[2] + 1] = true;
+            }
+        }
+
+        return $lines;
     }
 
     /**

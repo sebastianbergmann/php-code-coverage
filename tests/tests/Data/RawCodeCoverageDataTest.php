@@ -884,6 +884,40 @@ final class RawCodeCoverageDataTest extends TestCase
         $this->assertArrayHasKey(13, $lineCoverage['/some/path/SomeClass.php']);
     }
 
+    public function testSkipEmptyLinesKeepsDataForEmptyLineThatFollowsOpeningLineOfHeredocOrNowdoc(): void
+    {
+        $file = TEST_FILES_PATH . 'source_with_heredoc_and_nowdoc_that_start_with_empty_line.php';
+
+        $data = RawCodeCoverageData::fromLineCoverage(
+            [
+                $file => [
+                    // return <<<'TEXT' and the empty line that follows it
+                    5 => 1,
+                    6 => 1,
+                    // Another empty line of the nowdoc
+                    8 => 1,
+                    // Empty line between two functions
+                    12 => 1,
+                    // Empty line that follows return <<<TEXT
+                    16 => 1,
+                    // Empty line that follows the opening line of a heredoc with a variable
+                    24 => 1,
+                    // Empty line that follows the first line of a quoted string
+                    44 => 1,
+                    // Empty line at the end of the file
+                    55 => 1,
+                ],
+            ],
+        );
+
+        $data->skipEmptyLines();
+
+        $this->assertSame(
+            [$file => [5 => 1, 6 => 1, 16 => 1, 24 => 1]],
+            $data->lineCoverage(),
+        );
+    }
+
     public function testRemoveCoverageDataForLinesWithEmptyLines(): void
     {
         $lineDataFromDriver = [

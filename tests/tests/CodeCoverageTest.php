@@ -926,6 +926,35 @@ final class CodeCoverageTest extends TestCase
         );
     }
 
+    public function testMethodThatReturnsNowdocIsCoveredWhenDriverReportsEmptyLineThatFollowsOpeningLineOfNowdoc(): void
+    {
+        if (ExecutableLinesClassifier::compilationMatchesBytecodeAnalysis()) {
+            $this->markTestSkipped('This test requires that code is not compiled by OPcache without optimizations');
+        }
+
+        $this->assertSame(
+            [
+                9  => ['test' => 1],
+                16 => ['test' => 1],
+                8  => ['test' => 1],
+                11 => ['test' => 1],
+            ],
+            $this->lineCoverageOfMethodThatReturnsNowdocThatStartsWithEmptyLine(false),
+        );
+    }
+
+    #[RequiresPhp('>= 8.6.0-dev')]
+    public function testMethodThatReturnsNowdocIsCoveredWhenDriverReportsEmptyLineThatFollowsOpeningLineOfNowdocAndExecutableLinesAreDeterminedFromBytecode(): void
+    {
+        $this->assertSame(
+            [
+                9  => ['test' => 1],
+                16 => ['test' => 1],
+            ],
+            $this->lineCoverageOfMethodThatReturnsNowdocThatStartsWithEmptyLine(true),
+        );
+    }
+
     #[RequiresPhpExtension('xdebug', '>= 3.1.0')]
     #[Ticket('https://bugs.xdebug.org/view.php?id=2438')]
     public function testLinesOfMethodThatWasNotExecutedAreReportedForClassThatWasCompiledBeforeCollectionOfCodeCoverageDataWasStarted(): void
@@ -1280,6 +1309,33 @@ final class CodeCoverageTest extends TestCase
         $coverage = new CodeCoverage($driver, $filter);
 
         $coverage->start('A test');
+        $coverage->stop();
+
+        return $this->lineCoverageKeyedByTestId($coverage->getData())[$file] ?? [];
+    }
+
+    /**
+     * PHP attributes the return statement to the line that follows the opening line
+     * of the nowdoc, which is empty.
+     *
+     * @return array<int, ?array<string, int>>
+     */
+    private function lineCoverageOfMethodThatReturnsNowdocThatStartsWithEmptyLine(bool $determineExecutableLinesFromBytecode): array
+    {
+        $file = TEST_FILES_PATH . 'source_with_method_that_returns_nowdoc_that_starts_with_empty_line.php';
+
+        $filter = new Filter;
+        $filter->includeFile($file);
+
+        $driver = new FakeDriver(RawCodeCoverageData::fromLineCoverage([$file => [9 => 1, 16 => 1]]));
+
+        if ($determineExecutableLinesFromBytecode) {
+            $driver->markAsNotDependingOnCompilation();
+        }
+
+        $coverage = new CodeCoverage($driver, $filter);
+
+        $coverage->start('test');
         $coverage->stop();
 
         return $this->lineCoverageKeyedByTestId($coverage->getData())[$file] ?? [];

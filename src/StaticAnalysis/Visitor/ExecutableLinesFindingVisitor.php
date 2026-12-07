@@ -462,14 +462,40 @@ final class ExecutableLinesFindingVisitor extends NodeVisitorAbstract
         }
     }
 
+    /**
+     * The lines between the first and the last line of a string that spans
+     * multiple lines carry no opcode.
+     *
+     * A heredoc or nowdoc is the exception: PHP attributes it to the line
+     * that follows its opening line, and the opcodes of its statement that
+     * are compiled after it are attributed to that line as well (the RETURN
+     * of return <<<'TEXT', for instance). That line is kept, so that the
+     * other lines of the statement can get their status from it.
+     */
     private function stripMultilineStringInterior(Node $node): void
     {
         $startLine = $node->getStartLine() + 1;
         $endLine   = $node->getEndLine() - 1;
 
+        if ($this->isHeredocOrNowdoc($node)) {
+            $startLine++;
+        }
+
         for ($line = $startLine; $line <= $endLine; $line++) {
             unset($this->executableLinesGroupedByBranch[$line]);
         }
+    }
+
+    private function isHeredocOrNowdoc(Node $node): bool
+    {
+        if (!$node instanceof Node\Scalar\String_) {
+            return false;
+        }
+
+        $kind = $node->getAttribute('kind');
+
+        return $kind === Node\Scalar\String_::KIND_HEREDOC ||
+               $kind === Node\Scalar\String_::KIND_NOWDOC;
     }
 
     private function isAlwaysIgnored(Node $node): bool

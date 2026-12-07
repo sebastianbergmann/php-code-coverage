@@ -749,6 +749,59 @@ final class ExecutableLinesFindingVisitorTest extends TestCase
         $this->assertCount(4, array_unique($executableLines));
     }
 
+    #[Ticket('https://github.com/sebastianbergmann/php-code-coverage/issues/1430')]
+    public function testLineThatFollowsOpeningLineOfHeredocOrNowdocIsGroupedWithItsStatement(): void
+    {
+        $executableLines = $this->executableLinesGroupedByBranch(
+            __DIR__ . '/../../../_files/source_with_heredoc_and_nowdoc_on_multiple_lines.php',
+        );
+
+        // Of the lines of a heredoc or nowdoc, only the line that follows the
+        // opening line and the closing line are executable; the nowdoc that
+        // is the value of a class constant has no executable line
+        $this->assertSame(
+            [
+                5, 6, 9,
+                14, 15, 18,
+                23, 24, 25, 27, 28,
+                33, 34, 36,
+                41, 42, 44,
+                49, 50, 52, 54,
+                59, 60, 62,
+                67, 68, 69, 71, 72, 73,
+                78, 79, 81, 83,
+                88, 89, 90, 92, 93,
+                98, 99, 100, 101,
+                106, 107,
+            ],
+            array_keys($executableLines),
+        );
+
+        // return <<<'TEXT' and return <<<TEXT
+        $this->assertLinesAreInSameBranch($executableLines, 5, 6);
+        $this->assertLinesAreInSameBranch($executableLines, 14, 15);
+
+        // The nowdoc starts on the line that follows the return keyword
+        $this->assertLinesAreInSameBranch($executableLines, 23, 25);
+
+        // echo, yield, .=, and the right operand of the . operator
+        $this->assertLinesAreInSameBranch($executableLines, 33, 34);
+        $this->assertLinesAreInSameBranch($executableLines, 41, 42);
+        $this->assertLinesAreInSameBranch($executableLines, 49, 50);
+        $this->assertLinesAreInSameBranch($executableLines, 59, 60);
+
+        // Value of an array element
+        $this->assertLinesAreInSameBranch($executableLines, 67, 69);
+
+        // Right-hand side of an assignment and argument of a function call:
+        // PHP attributes these statements to the line they start on
+        $this->assertLinesAreInSameBranch($executableLines, 78, 79);
+        $this->assertLinesAreInSameBranch($executableLines, 88, 90);
+
+        // Heredoc with a variable
+        $this->assertLinesAreInSameBranch($executableLines, 98, 99);
+    }
+
     /**
      * @return array<int, int>
      */

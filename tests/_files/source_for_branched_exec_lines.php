@@ -615,7 +615,7 @@ class MyClass
         end";                               // 0
         $nowDoc =                           // +1
 <<<'LINE_ADDED_IN_TEST'
-        start
+        start                               // 0
         a
         $var
         z

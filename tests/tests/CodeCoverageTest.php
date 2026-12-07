@@ -891,6 +891,41 @@ final class CodeCoverageTest extends TestCase
         );
     }
 
+    #[Ticket('https://github.com/sebastianbergmann/php-code-coverage/issues/1430')]
+    public function testMethodThatReturnsNowdocIsCoveredWhenDriverReportsLineThatFollowsOpeningLineOfNowdoc(): void
+    {
+        if (ExecutableLinesClassifier::compilationMatchesBytecodeAnalysis()) {
+            $this->markTestSkipped('This test requires that code is not compiled by OPcache without optimizations');
+        }
+
+        $file = TEST_FILES_PATH . 'source_with_method_that_returns_nowdoc.php';
+
+        $filter = new Filter;
+        $filter->includeFile($file);
+
+        // PHP attributes the return statement to the line that follows the
+        // opening line of the nowdoc
+        $coverage = new CodeCoverage(
+            new FakeDriver(RawCodeCoverageData::fromLineCoverage([$file => [9 => 1, 16 => 1]])),
+            $filter,
+        );
+
+        $coverage->start('test');
+        $coverage->stop();
+
+        $this->assertSame(
+            [
+                $file => [
+                    9  => ['test' => 1],
+                    16 => ['test' => 1],
+                    8  => ['test' => 1],
+                    11 => ['test' => 1],
+                ],
+            ],
+            $this->lineCoverageKeyedByTestId($coverage->getData()),
+        );
+    }
+
     #[RequiresPhpExtension('xdebug', '>= 3.1.0')]
     #[Ticket('https://bugs.xdebug.org/view.php?id=2438')]
     public function testLinesOfMethodThatWasNotExecutedAreReportedForClassThatWasCompiledBeforeCollectionOfCodeCoverageDataWasStarted(): void

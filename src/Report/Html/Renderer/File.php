@@ -1001,11 +1001,7 @@ final class File extends Renderer
                 $state = $branch->out_hit[$edge] > 0 ? 'hit' : 'miss';
             }
 
-            if (isset($edges[$targetId])) {
-                if ($state === 'hit' || $edges[$targetId]['state'] === 'unknown') {
-                    $edges[$targetId]['state'] = $state;
-                }
-
+            if (isset($edges[$targetId]) && $state !== 'hit' && $edges[$targetId]['state'] !== 'unknown') {
                 continue;
             }
 

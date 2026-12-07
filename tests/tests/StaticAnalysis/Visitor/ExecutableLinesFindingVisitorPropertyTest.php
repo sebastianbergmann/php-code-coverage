@@ -9,15 +9,18 @@
  */
 namespace SebastianBergmann\CodeCoverage\StaticAnalysis;
 
+use const T_START_HEREDOC;
 use function array_keys;
 use function array_slice;
 use function count;
 use function explode;
 use function implode;
+use function is_array;
 use function preg_match;
 use function preg_replace;
 use function str_replace;
 use function substr_count;
+use function token_get_all;
 use function trim;
 use PhpParser\Error;
 use PhpParser\NodeTraverser;
@@ -113,7 +116,11 @@ final class ExecutableLinesFindingVisitorPropertyTest extends TestCase
         $this->failOnViolations($violations);
     }
 
-    public function testNoBlankLineIsMarked(): void
+    /**
+     * PHP attributes a heredoc or nowdoc to the line that follows its opening
+     * line: that line is the only blank line that may be marked.
+     */
+    public function testNoBlankLineIsMarkedUnlessItFollowsOpeningLineOfHeredocOrNowdoc(): void
     {
         $violations = [];
 
@@ -124,10 +131,15 @@ final class ExecutableLinesFindingVisitorPropertyTest extends TestCase
                 continue;
             }
 
-            [$exec] = $result;
-            $lines  = explode("\n", str_replace("\r\n", "\n", $source));
+            [$exec]     = $result;
+            $lines      = explode("\n", str_replace("\r\n", "\n", $source));
+            $exceptions = $this->linesThatFollowOpeningLineOfHeredocOrNowdoc($source);
 
             foreach (array_keys($exec) as $line) {
+                if (isset($exceptions[$line])) {
+                    continue;
+                }
+
                 $content = $lines[$line - 1] ?? '';
 
                 if (preg_match('/^\s*$/', $content) === 1) {
@@ -302,6 +314,12 @@ final class ExecutableLinesFindingVisitorPropertyTest extends TestCase
         yield 'ternary-inside-array' => "return [\n    'k' => \$x\n        ? 'a'\n        : 'b',\n];";
 
         yield 'switch' => "switch (\$x) {\n    case 0:\n        return 'a';\n    default:\n        return 'b';\n}";
+
+        yield 'nowdoc' => "return <<<'TEXT'\n    a\n\n    b\n    TEXT;";
+
+        yield 'nowdoc-blank-first-line' => "return <<<'TEXT'\n\n    a\n\n    b\n    TEXT;";
+
+        yield 'heredoc-blank-first-line' => "return <<<TEXT\n\n    a \$x\n\n    b\n    TEXT;";
     }
 
     /**
@@ -323,6 +341,22 @@ final class ExecutableLinesFindingVisitorPropertyTest extends TestCase
         yield 'extra-indent' => static fn (string $s): string => (string) preg_replace('/^(    )/m', '        ', $s);
 
         yield 'comment-prefixed' => static fn (string $s): string => (string) preg_replace('#^(    [^ /])#m', "    // c\n$1", $s, 1);
+    }
+
+    /**
+     * @return array<int, true>
+     */
+    private function linesThatFollowOpeningLineOfHeredocOrNowdoc(string $source): array
+    {
+        $lines = [];
+
+        foreach (token_get_all($source) as $token) {
+            if (is_array($token) && $token[0] === T_START_HEREDOC) {
+                $lines[$token[2] + 1] = true;
+            }
+        }
+
+        return $lines;
     }
 
     private function wrap(string $body): string

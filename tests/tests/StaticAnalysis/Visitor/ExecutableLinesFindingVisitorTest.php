@@ -802,6 +802,35 @@ final class ExecutableLinesFindingVisitorTest extends TestCase
         $this->assertLinesAreInSameBranch($executableLines, 98, 99);
     }
 
+    public function testBlankLineThatFollowsOpeningLineOfHeredocOrNowdocIsGroupedWithItsStatement(): void
+    {
+        $executableLines = $this->executableLinesGroupedByBranch(
+            __DIR__ . '/../../../_files/source_with_heredoc_and_nowdoc_that_start_with_empty_line.php',
+        );
+
+        // PHP attributes a heredoc or nowdoc to the line that follows its
+        // opening line, even when that line is blank. No other blank line is
+        // executable: not the other blank lines of a heredoc or nowdoc, not
+        // the blank line that follows the first line of a quoted string, and
+        // not the blank line of the nowdoc that is the value of a class
+        // constant
+        $this->assertSame(
+            [
+                5, 6, 10,
+                15, 16, 18,
+                23, 24, 25, 28,
+                33, 34, 36, 38,
+                43, 45,
+            ],
+            array_keys($executableLines),
+        );
+
+        $this->assertLinesAreInSameBranch($executableLines, 5, 6);
+        $this->assertLinesAreInSameBranch($executableLines, 15, 16);
+        $this->assertLinesAreInSameBranch($executableLines, 23, 24);
+        $this->assertLinesAreInSameBranch($executableLines, 33, 34);
+    }
+
     /**
      * @return array<int, int>
      */

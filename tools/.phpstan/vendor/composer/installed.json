@@ -397,17 +397,17 @@
         },
         {
             "name": "phpstan/phpstan-phpunit",
-            "version": "2.1.8",
-            "version_normalized": "2.1.8.0",
+            "version": "2.1.9",
+            "version_normalized": "2.1.9.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phpstan/phpstan-phpunit.git",
-                "reference": "bd9caafb3e7f575024e3723f5a7f3b9272f8ec0f"
+                "reference": "60d2a5239bf64f99ce2ad7893d8246c61d243c99"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpstan/phpstan-phpunit/zipball/bd9caafb3e7f575024e3723f5a7f3b9272f8ec0f",
-                "reference": "bd9caafb3e7f575024e3723f5a7f3b9272f8ec0f",
+                "url": "https://api.github.com/repos/phpstan/phpstan-phpunit/zipball/60d2a5239bf64f99ce2ad7893d8246c61d243c99",
+                "reference": "60d2a5239bf64f99ce2ad7893d8246c61d243c99",
                 "shasum": ""
             },
             "require": {
@@ -426,8 +426,8 @@
                 "phpunit/phpunit": "^9.6",
                 "shipmonk/name-collision-detector": "^2.1"
             },
-            "time": "2026-12-05T09:18:45+00:00",
-            "published-time": "2026-12-05T09:22:08+00:00",
+            "time": "2026-12-08T09:11:27+00:00",
+            "published-time": "2026-12-08T09:15:20+00:00",
             "type": "phpstan-extension",
             "extra": {
                 "phpstan": {
@@ -453,7 +453,7 @@
             ],
             "support": {
                 "issues": "https://github.com/phpstan/phpstan-phpunit/issues",
-                "source": "https://github.com/phpstan/phpstan-phpunit/tree/2.1.8"
+                "source": "https://github.com/phpstan/phpstan-phpunit/tree/2.1.9"
             },
             "install-path": "../phpstan/phpstan-phpunit"
         },

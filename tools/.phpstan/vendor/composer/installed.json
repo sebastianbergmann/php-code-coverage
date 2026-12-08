@@ -397,17 +397,17 @@
         },
         {
             "name": "phpstan/phpstan-phpunit",
-            "version": "2.1.9",
-            "version_normalized": "2.1.9.0",
+            "version": "2.1.10",
+            "version_normalized": "2.1.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/phpstan/phpstan-phpunit.git",
-                "reference": "60d2a5239bf64f99ce2ad7893d8246c61d243c99"
+                "reference": "7d08a1a33175e0e57fa5e0aceb09d1b4badb69db"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/phpstan/phpstan-phpunit/zipball/60d2a5239bf64f99ce2ad7893d8246c61d243c99",
-                "reference": "60d2a5239bf64f99ce2ad7893d8246c61d243c99",
+                "url": "https://api.github.com/repos/phpstan/phpstan-phpunit/zipball/7d08a1a33175e0e57fa5e0aceb09d1b4badb69db",
+                "reference": "7d08a1a33175e0e57fa5e0aceb09d1b4badb69db",
                 "shasum": ""
             },
             "require": {
@@ -419,15 +419,15 @@
                 "phpunit/phpunit": "<7.0"
             },
             "require-dev": {
-                "nikic/php-parser": "^5",
+                "nikic/php-parser": "^5.9",
                 "php-parallel-lint/php-parallel-lint": "^1.2",
                 "phpstan/phpstan-deprecation-rules": "^2.0",
                 "phpstan/phpstan-strict-rules": "^2.0",
                 "phpunit/phpunit": "^9.6",
                 "shipmonk/name-collision-detector": "^2.1"
             },
-            "time": "2026-12-08T09:11:27+00:00",
-            "published-time": "2026-12-08T09:15:20+00:00",
+            "time": "2026-12-08T10:07:50+00:00",
+            "published-time": "2026-12-08T10:09:29+00:00",
             "type": "phpstan-extension",
             "extra": {
                 "phpstan": {
@@ -453,7 +453,7 @@
             ],
             "support": {
                 "issues": "https://github.com/phpstan/phpstan-phpunit/issues",
-                "source": "https://github.com/phpstan/phpstan-phpunit/tree/2.1.9"
+                "source": "https://github.com/phpstan/phpstan-phpunit/tree/2.1.10"
             },
             "install-path": "../phpstan/phpstan-phpunit"
         },

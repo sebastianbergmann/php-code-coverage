@@ -2,7 +2,7 @@
 
 All notable changes are documented in this file using the [Keep a CHANGELOG](http://keepachangelog.com/) principles.
 
-## [14.6.1] - 2026-MM-DD
+## [14.6.1] - 2026-12-08
 
 ### Fixed
 
@@ -94,5 +94,5 @@ All notable changes are documented in this file using the [Keep a CHANGELOG](htt
 * The control flow graphs of the HTML report show the edge that leads to the exit of a function as not covered, even when it is the only edge out of a branch that was executed
 * The JSONL report reports the line that a branch ends on as not covered when one of the edges out of that branch leads to the exit of the function
 
-[14.6.1]: https://github.com/sebastianbergmann/php-code-coverage/compare/14.6.0...main
+[14.6.1]: https://github.com/sebastianbergmann/php-code-coverage/compare/14.6.0...14.6.1
 [14.6.0]: https://github.com/sebastianbergmann/php-code-coverage/compare/14.5.2...14.6.0

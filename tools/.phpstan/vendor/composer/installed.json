@@ -221,58 +221,6 @@
             "install-path": "../phar-io/version"
         },
         {
-            "name": "phpstan/extension-installer",
-            "version": "1.4.4",
-            "version_normalized": "1.4.4.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/phpstan/extension-installer.git",
-                "reference": "1aec9086aac13599d04b541e0c2d807dfdc480d6"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/phpstan/extension-installer/zipball/1aec9086aac13599d04b541e0c2d807dfdc480d6",
-                "reference": "1aec9086aac13599d04b541e0c2d807dfdc480d6",
-                "shasum": ""
-            },
-            "require": {
-                "composer-plugin-api": "^2.0",
-                "php": "^7.4 || ^8.0",
-                "phpstan/phpstan": "^2.0"
-            },
-            "require-dev": {
-                "composer/composer": "^2.0",
-                "php-parallel-lint/php-parallel-lint": "^1.2.0",
-                "phpstan/phpstan-strict-rules": "^2.0"
-            },
-            "time": "2026-12-03T16:55:02+00:00",
-            "published-time": "2026-12-03T17:01:51+00:00",
-            "type": "composer-plugin",
-            "extra": {
-                "class": "PHPStan\\ExtensionInstaller\\Plugin"
-            },
-            "installation-source": "dist",
-            "autoload": {
-                "psr-4": {
-                    "PHPStan\\ExtensionInstaller\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "description": "Composer plugin for automatic installation of PHPStan extensions",
-            "keywords": [
-                "dev",
-                "static analysis"
-            ],
-            "support": {
-                "issues": "https://github.com/phpstan/extension-installer/issues",
-                "source": "https://github.com/phpstan/extension-installer/tree/1.4.4"
-            },
-            "install-path": "../phpstan/extension-installer"
-        },
-        {
             "name": "phpstan/phpstan",
             "version": "2.4.0",
             "version_normalized": "2.4.0.0",
@@ -519,7 +467,6 @@
         "ergebnis/phpstan-rules",
         "ergebnis/version",
         "phar-io/version",
-        "phpstan/extension-installer",
         "phpstan/phpstan",
         "phpstan/phpstan-deprecation-rules",
         "phpstan/phpstan-phpunit",

@@ -600,4 +600,74 @@ final class RawCodeCoverageDataTest extends TestCase
 
         $this->assertEquals($functionData, $dataObject->functionCoverage());
     }
+
+    /**
+     * With PHP 8.3, Xdebug prefixes the name of a closure with the namespace it is declared in.
+     */
+    public function testClosuresDeclaredInNamespaceAreKeptApartInPathCoverageXDebugFormat(): void
+    {
+        $rawDataFromDriver = [
+            '/some/path/File.php' => [
+                'lines' => [
+                    4  => 1,
+                    5  => 1,
+                    9  => 1,
+                    12 => 1,
+                ],
+                'functions' => [
+                    'App\\{closure:/some/path/File.php:4-4}'                   => $this->functionWithSingleBranchOnLine(4),
+                    'App\\{closure:/some/path/File.php:5-5}'                   => $this->functionWithSingleBranchOnLine(5),
+                    'App\\FooTrait->foo{trait-method:/some/path/File.php:9-9}' => $this->functionWithSingleBranchOnLine(9),
+                    '{closure:/some/path/File.php:12-12}'                      => $this->functionWithSingleBranchOnLine(12),
+                    '{main}'                                                   => $this->functionWithSingleBranchOnLine(3),
+                ],
+            ],
+        ];
+
+        $functionData = [
+            '/some/path/File.php' => [
+                'App\\{closure:/some/path/File.php:4-4}' => $this->functionWithSingleBranchOnLine(4),
+                'App\\{closure:/some/path/File.php:5-5}' => $this->functionWithSingleBranchOnLine(5),
+                'App\\FooTrait->foo'                     => $this->functionWithSingleBranchOnLine(9),
+                '{closure:/some/path/File.php:12-12}'    => $this->functionWithSingleBranchOnLine(12),
+                '{main}'                                 => $this->functionWithSingleBranchOnLine(3),
+            ],
+        ];
+
+        $dataObject = RawCodeCoverageData::fromXdebugWithPathCoverage($rawDataFromDriver);
+
+        $this->assertEquals($functionData, $dataObject->functionCoverage());
+    }
+
+    /**
+     * @return array{branches: array<int, array{op_start: int, op_end: int, line_start: int, line_end: int, hit: int, out: array<int, int>, out_hit: array<int, non-negative-int>}>, paths: array<int, array{path: array<int, int>, hit: int}>}
+     */
+    private function functionWithSingleBranchOnLine(int $line): array
+    {
+        return [
+            'branches' => [
+                0 => [
+                    'op_start'   => 0,
+                    'op_end'     => 2,
+                    'line_start' => $line,
+                    'line_end'   => $line,
+                    'hit'        => 1,
+                    'out'        => [
+                        0 => 2147483645,
+                    ],
+                    'out_hit' => [
+                        0 => 0,
+                    ],
+                ],
+            ],
+            'paths' => [
+                0 => [
+                    'path' => [
+                        0 => 0,
+                    ],
+                    'hit' => 1,
+                ],
+            ],
+        ];
+    }
 }

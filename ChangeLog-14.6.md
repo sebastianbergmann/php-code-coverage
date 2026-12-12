@@ -2,6 +2,12 @@
 
 All notable changes are documented in this file using the [Keep a CHANGELOG](http://keepachangelog.com/) principles.
 
+## [14.6.2] - 2026-MM-DD
+
+### Fixed
+
+* [#1437](https://github.com/sebastianbergmann/php-code-coverage/issues/1437): Function names reported by Xdebug that end with `}` are truncated even when they do not carry the `{trait-method:...}` suffix
+
 ## [14.6.1] - 2026-12-08
 
 ### Fixed

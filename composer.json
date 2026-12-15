@@ -35,7 +35,7 @@
         "ext-xmlwriter": "*",
         "nikic/php-parser": "^5.10.0",
         "phpunit/php-text-template": "^5.0.1",
-        "sebastian/complexity": "^5.0",
+        "sebastian/complexity": "^5.0.1",
         "sebastian/environment": "^8.1.2",
         "sebastian/lines-of-code": "^4.0.1",
         "sebastian/version": "^6.0.2",

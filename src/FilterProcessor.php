@@ -129,7 +129,18 @@ final readonly class FilterProcessor
         $data->skipEmptyLines();
     }
 
-    public function applyExecutableLinesFilter(RawCodeCoverageData $data, Filter $filter, FileAnalyser $analyser): void
+    /**
+     * The lines of a branch share the status of the branch because a driver that observes the
+     * bytecode does not report every line of code that was executed: PHP may attribute the
+     * opcodes for an arm of a ternary operator in an array literal to another line, for instance.
+     *
+     * This does not apply to a driver whose lines do not depend on how PHP compiled the code. A
+     * line that such a driver reports as not executed was not executed, even when the branch it
+     * belongs to was.
+     *
+     * @param bool $linesDependOnCompilation see Driver::linesDependOnCompilation()
+     */
+    public function applyExecutableLinesFilter(RawCodeCoverageData $data, Filter $filter, FileAnalyser $analyser, bool $linesDependOnCompilation = true): void
     {
         foreach (array_keys($data->lineCoverage()) as $filename) {
             if (!$filter->isFile($filename)) {
@@ -160,6 +171,7 @@ final readonly class FilterProcessor
             $data->markExecutableLineByBranch(
                 $filename,
                 $analysisResult->executableLinesOfMultiLineBranches(),
+                !$linesDependOnCompilation,
             );
 
             $data->markLinesAsNotExecutable(

@@ -9,6 +9,7 @@
  */
 namespace SebastianBergmann\CodeCoverage\Data;
 
+use function ksort;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Small;
 use SebastianBergmann\CodeCoverage\StaticAnalysis\FileAnalyser;
@@ -1201,6 +1202,31 @@ final class RawCodeCoverageDataTest extends TestCase
         $this->assertArrayNotHasKey(20, $fileLines);
         $this->assertArrayNotHasKey(21, $fileLines);
         $this->assertSame([8 => 1], $fileLines);
+    }
+
+    public function testMarkExecutableLineByBranchKeepsLinesThatTheDriverReportedAsNotExecutedWhenRequested(): void
+    {
+        $dataObject = RawCodeCoverageData::fromLineCoverage([
+            '/some/path/SomeClass.php' => [
+                8  => 2,
+                10 => -1,
+                11 => -2,
+            ],
+        ]);
+
+        // Line 9 was not reported by the driver, line 11 was reported as not
+        // executable: they have the status of their branch
+        $dataObject->markExecutableLineByBranch('/some/path/SomeClass.php', [8 => 0, 9 => 0, 10 => 0, 11 => 0], true);
+
+        $lineCoverage = $dataObject->lineCoverage();
+
+        $this->assertArrayHasKey('/some/path/SomeClass.php', $lineCoverage);
+
+        $fileLines = $lineCoverage['/some/path/SomeClass.php'];
+
+        ksort($fileLines);
+
+        $this->assertSame([8 => 2, 9 => 2, 10 => -1, 11 => 2], $fileLines);
     }
 
     public function testMarkExecutableLineByBranchDoesNotChangeLineThatIsTheOnlyLineOfItsBranch(): void

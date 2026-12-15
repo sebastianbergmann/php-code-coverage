@@ -301,10 +301,13 @@ final class RawCodeCoverageData
      * A line that is the only line of its branch is not changed: it may be
      * left out of the map (see AnalysisResult::executableLinesOfMultiLineBranches()).
      *
+     * A line that was reported as not executed has the status of its branch, too,
+     * unless $keepLinesReportedAsNotExecuted is true.
+     *
      * @param non-empty-string         $filename
      * @param array<positive-int, int> $linesToBranchMap
      */
-    public function markExecutableLineByBranch(string $filename, array $linesToBranchMap): void
+    public function markExecutableLineByBranch(string $filename, array $linesToBranchMap, bool $keepLinesReportedAsNotExecuted = false): void
     {
         if ($linesToBranchMap === [] || !isset($this->lineCoverage[$filename])) {
             return;
@@ -344,6 +347,10 @@ final class RawCodeCoverageData
             // another line's count would discard real data of drivers that
             // collect hit counts
             if ($status !== null && $status >= Driver::LINE_EXECUTED) {
+                continue;
+            }
+
+            if ($keepLinesReportedAsNotExecuted && $status === Driver::LINE_NOT_EXECUTED) {
                 continue;
             }
 

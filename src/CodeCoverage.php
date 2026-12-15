@@ -266,7 +266,12 @@ final class CodeCoverage
 
         $analyser = $this->analyser($this->filesIn($rawData));
 
-        $filterProcessor->applyExecutableLinesFilter($rawData, $this->filter, $analyser);
+        $filterProcessor->applyExecutableLinesFilter(
+            $rawData,
+            $this->filter,
+            $analyser,
+            $this->driver->linesDependOnCompilation(),
+        );
 
         if ($this->useAnnotationsForIgnoringCode) {
             $filterProcessor->applyIgnoredLinesFilter($rawData, $this->filter, $analyser);

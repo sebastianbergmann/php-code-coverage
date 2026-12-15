@@ -7,6 +7,7 @@ All notable changes are documented in this file using the [Keep a CHANGELOG](htt
 ### Fixed
 
 * [#1437](https://github.com/sebastianbergmann/php-code-coverage/issues/1437): Function names reported by Xdebug that end with `}` are truncated even when they do not carry the `{trait-method:...}` suffix
+* Lines that a driver for which `Driver::linesDependOnCompilation()` returns `false` reports as not executed are reported as executed when another line of the same statement was executed and the executable lines are determined from the syntax
 
 ## [14.6.1] - 2026-12-08
 

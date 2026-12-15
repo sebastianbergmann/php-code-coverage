@@ -750,6 +750,39 @@ final class CodeCoverageTest extends TestCase
         );
     }
 
+    public function testKeepsLinesThatWereNotExecutedOfDriverWhoseLinesDoNotDependOnCompilation(): void
+    {
+        $file = TEST_FILES_PATH . 'source_ternary_in_array_literal.php';
+
+        $driver = new FakeDriver(
+            RawCodeCoverageData::fromLineCoverage([
+                $file => [
+                    5 => Driver::LINE_EXECUTED,
+                    6 => Driver::LINE_EXECUTED,
+                    7 => Driver::LINE_NOT_EXECUTED,
+                ],
+            ]),
+        );
+
+        $driver->markAsNotDependingOnCompilation();
+
+        $filter = new Filter;
+        $filter->includeFile($file);
+
+        $coverage = new CodeCoverage($driver, $filter);
+
+        $coverage->start('A test');
+        $coverage->stop();
+
+        $lineCoverage = $coverage->getData()->lineCoverage();
+
+        $this->assertArrayHasKey($file, $lineCoverage);
+        $this->assertArrayHasKey(6, $lineCoverage[$file]);
+        $this->assertArrayHasKey(7, $lineCoverage[$file]);
+        $this->assertNotSame([], $lineCoverage[$file][6]);
+        $this->assertSame([], $lineCoverage[$file][7]);
+    }
+
     public function testDeterminesExecutableLinesFromSyntaxForDriverWhoseLinesDependOnCompilationWhenCodeIsNotCompiledLikeForBytecodeAnalysis(): void
     {
         if (ExecutableLinesClassifier::compilationMatchesBytecodeAnalysis()) {

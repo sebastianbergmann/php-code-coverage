@@ -196,6 +196,42 @@ final class FilterProcessorTest extends TestCase
         );
     }
 
+    public function testApplyExecutableLinesFilterKeepsTernaryArmsThatWereNotExecutedWhenLinesDoNotDependOnCompilation(): void
+    {
+        $file = self::realpath(__DIR__ . '/../_files/source_ternary_in_array_literal.php');
+
+        // Line coverage as reported by a driver that instruments the code,
+        // after calling row(7): the arms on lines 8 and 11 and the right
+        // operand on line 13 were not evaluated
+        $lines = [
+            5  => 1,
+            6  => 1,
+            7  => 1,
+            8  => -1,
+            9  => 1,
+            10 => 1,
+            11 => -1,
+            12 => 1,
+            13 => -1,
+        ];
+
+        $filter = new Filter;
+        $filter->includeFile($file);
+
+        $analyser = new FileAnalyser(new ParsingSourceAnalyser, true, true);
+
+        $data = RawCodeCoverageData::fromLineCoverage([$file => $lines]);
+
+        $this->processor->applyExecutableLinesFilter($data, $filter, $analyser, false);
+
+        $lineCoverage = $data->lineCoverage();
+
+        $this->assertArrayHasKey($file, $lineCoverage);
+
+        // Line 14 was not reported by the driver: it has the status of the statement
+        $this->assertSame($lines + [14 => 1], $lineCoverage[$file]);
+    }
+
     #[RequiresPhp('>=8.4.0')]
     #[Ticket('https://github.com/sebastianbergmann/php-code-coverage/issues/1305')]
     public function testApplyExecutableLinesFilterDoesNotMarkPropertyHookBodyAsNotExecutedWhenDriverDoesNotReportIt(): void

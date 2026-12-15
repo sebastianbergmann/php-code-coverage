@@ -133,6 +133,13 @@ abstract class Driver
      * code, rather than from its syntax, when the lines a driver reports do
      * not depend on how PHP compiled the code, or when PHP compiles the code
      * the same way as that analysis does; see ExecutableLinesClassifier.
+     *
+     * When the executable lines are determined from the syntax, the lines of
+     * a statement share one status, because PHP may attribute the code of one
+     * of them to another. A line that is reported as not executed keeps that
+     * status when the lines a driver reports do not depend on how PHP
+     * compiled the code. Lines that the driver does not report still have the
+     * status of the statement.
      */
     public function linesDependOnCompilation(): bool
     {

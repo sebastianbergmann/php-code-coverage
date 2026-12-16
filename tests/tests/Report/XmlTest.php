@@ -13,6 +13,7 @@ use const DIRECTORY_SEPARATOR;
 use function file_get_contents;
 use function iterator_count;
 use function unlink;
+use DOMDocument;
 use FilesystemIterator;
 use SebastianBergmann\CodeCoverage\TestCase;
 
@@ -75,6 +76,38 @@ final class XmlTest extends TestCase
         $xml->process($this->getCoverageForClassWithAnonymousFunction(), TEST_FILES_PATH . 'tmp');
 
         $this->assertFilesEquals($expectedFilesPath, TEST_FILES_PATH . 'tmp');
+    }
+
+    public function testRemovesCharactersThatAreNotAllowedInXmlFromTestIds(): void
+    {
+        $testId   = "BankAccountTest::testOne#invalid \x80 byte, control \x1b character";
+        $expected = 'BankAccountTest::testOne#invalid ? byte, control  character';
+
+        $coverage = $this->getLineCoverageForBankAccount();
+
+        $coverage->setTests([$testId => ['size' => 'unknown', 'status' => 'success', 'time' => 0.1]]);
+
+        $data = $coverage->getData();
+
+        $data->setLineCoverage([TEST_FILES_PATH . 'BankAccount.php' => [8 => [$testId]]]);
+
+        (new Facade('1.0.0'))->process($coverage, TEST_FILES_PATH . 'tmp');
+
+        $this->assertSame($expected, $this->attribute('index.xml', 'test', 'name'));
+        $this->assertSame($expected, $this->attribute('BankAccount.php.xml', 'covered', 'by'));
+    }
+
+    private function attribute(string $filename, string $elementName, string $attributeName): string
+    {
+        $document = new DOMDocument;
+
+        $this->assertTrue($document->load(TEST_FILES_PATH . 'tmp' . DIRECTORY_SEPARATOR . $filename));
+
+        $elements = $document->getElementsByTagName($elementName);
+
+        $this->assertCount(1, $elements);
+
+        return $elements->item(0)->getAttribute($attributeName);
     }
 
     private function assertFilesEquals(string $expectedFilesPath, string $actualFilesPath): void

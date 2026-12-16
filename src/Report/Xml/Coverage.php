@@ -9,6 +9,7 @@
  */
 namespace SebastianBergmann\CodeCoverage\Report\Xml;
 
+use SebastianBergmann\CodeCoverage\Util\Xml;
 use XMLWriter;
 
 /**
@@ -35,7 +36,7 @@ final class Coverage
 
         foreach ($tests as $test) {
             $writer->startElement('covered');
-            $writer->writeAttribute('by', $test);
+            $writer->writeAttribute('by', Xml::sanitize($test));
             $writer->endElement();
         }
         $writer->endElement();

@@ -12,6 +12,7 @@ namespace SebastianBergmann\CodeCoverage\Report\Xml;
 use function sprintf;
 use SebastianBergmann\CodeCoverage\CodeCoverage;
 use SebastianBergmann\CodeCoverage\Util\EnsuresUtf8;
+use SebastianBergmann\CodeCoverage\Util\Xml;
 use XMLWriter;
 
 /**
@@ -38,7 +39,7 @@ final readonly class Tests
     {
         $this->xmlWriter->startElement('test');
 
-        $this->xmlWriter->writeAttribute('name', $this->ensureUtf8($test));
+        $this->xmlWriter->writeAttribute('name', Xml::sanitize($this->ensureUtf8($test)));
         $this->xmlWriter->writeAttribute('size', $result['size']);
         $this->xmlWriter->writeAttribute('status', $result['status']);
         $this->xmlWriter->writeAttribute('time', sprintf('%F', $result['time']));

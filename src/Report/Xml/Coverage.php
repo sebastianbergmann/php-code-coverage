@@ -9,6 +9,8 @@
  */
 namespace SebastianBergmann\CodeCoverage\Report\Xml;
 
+use SebastianBergmann\CodeCoverage\Util\EnsuresUtf8;
+use SebastianBergmann\CodeCoverage\Util\Xml;
 use XMLWriter;
 
 /**
@@ -18,6 +20,7 @@ use XMLWriter;
  */
 final readonly class Coverage
 {
+    use EnsuresUtf8;
     private XMLWriter $xmlWriter;
     private string $line;
 
@@ -40,7 +43,7 @@ final readonly class Coverage
 
         foreach ($tests as $test => $count) {
             $writer->startElement('covered');
-            $writer->writeAttribute('by', $test);
+            $writer->writeAttribute('by', Xml::sanitize($this->ensureUtf8($test)));
             $writer->writeAttribute('count', (string) $count);
             $writer->endElement();
         }

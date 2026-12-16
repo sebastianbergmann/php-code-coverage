@@ -396,6 +396,34 @@ final class XmlTest extends TestCase
         );
     }
 
+    public function testRemovesCharactersThatAreNotAllowedInXmlFromTestIds(): void
+    {
+        $testId   = "BankAccountTest::testOne#invalid \x80 byte, control \x1b character";
+        $expected = 'BankAccountTest::testOne#invalid € byte, control  character';
+
+        $report = new DirectoryNode('/path/to/src');
+
+        $report->addFile(
+            new FileNode(
+                'Example.php',
+                $report,
+                'abc123',
+                [1 => [0 => 1]],
+                [],
+                [0 => ['name' => $testId, 'size' => 'small', 'status' => 'passed', 'time' => 0.0]],
+                [],
+                [],
+                [],
+                new LinesOfCode(1, 0, 1),
+            ),
+        );
+
+        $this->process($report, [$testId => ['size' => 'small', 'status' => 'passed', 'time' => 0.0]]);
+
+        $this->assertSame($expected, $this->xpathFor('index.xml')->evaluate('string(//c:test/@name)'));
+        $this->assertSame($expected, $this->xpathFor('Example.php.xml')->evaluate('string(//c:covered/@by)'));
+    }
+
     private function removeDirectoryContents(string $path): void
     {
         foreach (new FilesystemIterator($path) as $fileInfo) {

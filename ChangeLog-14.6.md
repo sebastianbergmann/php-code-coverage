@@ -2,6 +2,13 @@
 
 All notable changes are documented in this file using the [Keep a CHANGELOG](http://keepachangelog.com/) principles.
 
+## [14.6.4] - 2026-MM-DD
+
+### Fixed
+
+* First line of a multi-line string with interpolated variables is reported as not covered by Xdebug when the executable lines are determined from the bytecode
+* Line with the `finally` keyword is reported as not covered when every path through the `try` and `catch` blocks before it returns or throws and the executable lines are determined from the bytecode
+
 ## [14.6.3] - 2026-12-16
 
 ### Fixed
@@ -107,6 +114,7 @@ All notable changes are documented in this file using the [Keep a CHANGELOG](htt
 * The control flow graphs of the HTML report show the edge that leads to the exit of a function as not covered, even when it is the only edge out of a branch that was executed
 * The JSONL report reports the line that a branch ends on as not covered when one of the edges out of that branch leads to the exit of the function
 
+[14.6.4]: https://github.com/sebastianbergmann/php-code-coverage/compare/14.6.3...main
 [14.6.3]: https://github.com/sebastianbergmann/php-code-coverage/compare/14.6.2...14.6.3
 [14.6.2]: https://github.com/sebastianbergmann/php-code-coverage/compare/14.6.1...14.6.2
 [14.6.1]: https://github.com/sebastianbergmann/php-code-coverage/compare/14.6.0...14.6.1

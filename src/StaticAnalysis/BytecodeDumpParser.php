@@ -30,6 +30,9 @@ use function preg_match;
  *   on its last line (the implicit return), or the check that a function
  *   whose return type is never does not return, which the compiler appends
  *   to such a function in place of the implicit return
+ * - is not the jump over a finally block that the compiler adds right before
+ *   that block: it cannot be reached when every path through the try and catch
+ *   blocks returns or throws
  *
  * The implicit return of a function, method, or closure whose body is empty
  * is the only code of that function, so its line is executable.
@@ -64,6 +67,7 @@ final class BytecodeDumpParser
         'RECV'                  => true,
         'RECV_INIT'             => true,
         'RECV_VARIADIC'         => true,
+        'ROPE_INIT'             => true,
         'SEND_REF'              => true,
         'SEND_UNPACK'           => true,
         'SEND_VAL'              => true,
@@ -113,11 +117,16 @@ final class BytecodeDumpParser
         $opArray = null;
 
         foreach ($dump as $line) {
-            if (preg_match('/^L(\d+) \d+ (?:\S+ = )?([A-Z_]+)/', $line, $matches) === 1) {
+            if (preg_match('/^L(\d+) (\d+) (?:\S+ = )?([A-Z_]+)(?: (\d+))?/', $line, $matches) === 1) {
                 $lineNumber = (int) $matches[1];
 
                 if ($opArray !== null && $lineNumber > 0) {
-                    $opArray['oplines'][] = ['line' => $lineNumber, 'opcode' => $matches[2]];
+                    $opArray['oplines'][] = [
+                        'line'    => $lineNumber,
+                        'number'  => (int) $matches[2],
+                        'opcode'  => $matches[3],
+                        'operand' => (int) ($matches[4] ?? 0),
+                    ];
                 }
 
                 continue;
@@ -161,7 +170,7 @@ final class BytecodeDumpParser
     }
 
     /**
-     * @param array{file: non-empty-string, name: string, end: int, oplines: list<array{line: positive-int, opcode: non-empty-string}>} $opArray
+     * @param array{file: non-empty-string, name: string, end: int, oplines: list<array{line: positive-int, number: int, opcode: non-empty-string, operand: int}>} $opArray
      *
      * @return array<positive-int, true>
      */
@@ -182,12 +191,16 @@ final class BytecodeDumpParser
         $lines     = [];
         $emptyBody = true;
 
-        foreach ($oplines as $opline) {
+        foreach ($oplines as $i => $opline) {
             if (!isset(self::EMPTY_BODY_OPCODES[$opline['opcode']])) {
                 $emptyBody = false;
             }
 
             if (isset(self::IGNORED_OPCODES[$opline['opcode']]) || isset(self::STRUCTURAL_OPCODES[$opline['opcode']])) {
+                continue;
+            }
+
+            if (isset($oplines[$i - 1]) && $this->jumpsOverFinallyBlock($oplines[$i - 1], $opline)) {
                 continue;
             }
 
@@ -199,6 +212,24 @@ final class BytecodeDumpParser
         }
 
         return $lines;
+    }
+
+    /**
+     * Whether an opcode is the jump over a finally block that the compiler
+     * adds right before that block, after the call (FAST_CALL) of the block.
+     *
+     * A break or continue statement that leaves a try block is also compiled
+     * to a call of the finally block that is followed by a jump, but that jump
+     * is not right before the finally block.
+     *
+     * @param array{line: positive-int, number: int, opcode: non-empty-string, operand: int} $previous
+     * @param array{line: positive-int, number: int, opcode: non-empty-string, operand: int} $opline
+     */
+    private function jumpsOverFinallyBlock(array $previous, array $opline): bool
+    {
+        return $opline['opcode'] === 'JMP' &&
+               $previous['opcode'] === 'FAST_CALL' &&
+               $previous['operand'] === $opline['number'] + 1;
     }
 
     /**

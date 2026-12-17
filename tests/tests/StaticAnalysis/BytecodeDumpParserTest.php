@@ -241,6 +241,145 @@ EOT;
         $this->assertSame(['/path/to/Example.php' => [5 => true, 10 => true]], $this->parse($dump));
     }
 
+    /**
+     * Recorded with PHP 8.6 for this method:
+     *
+     *  4     public function interpolation(int $value): void
+     *  5     {
+     *  6         $this->process(
+     *  7             <<<EOT
+     *  8 first
+     *  9 second {$value}
+     * 10 third
+     * 11 EOT,
+     * 12         );
+     * 13     }
+     */
+    #[TestDox('Does not count line that only holds the opcode that begins the interpolation of a string (ROPE_INIT)')]
+    public function testDoesNotCountLineThatOnlyHoldsOpcodeThatBeginsInterpolationOfString(): void
+    {
+        $dump = <<<'EOT'
+Example::interpolation:
+     ; (lines=8, args=1, vars=1, tmps=4)
+     ; (before optimizer)
+     ; /path/to/Example.php:4-13
+L0004 0000 CV0($value) = RECV 1
+L0006 0001 INIT_METHOD_CALL 1 THIS string("process")
+L0008 0002 T2 = ROPE_INIT 3 string("first\nsecond ")
+L0009 0003 T2 = ROPE_ADD 1 T2 CV0($value)
+L0009 0004 T1 = ROPE_END 2 T2 string("\nthird")
+L0009 0005 SEND_VAL_EX T1 1
+L0006 0006 DO_FCALL
+L0013 0007 RETURN null
+LIVE RANGES:
+     2: 0002 - 0004 (rope)
+EOT;
+
+        $this->assertSame(['/path/to/Example.php' => [6 => true, 9 => true]], $this->parse($dump));
+    }
+
+    /**
+     * Recorded with PHP 8.6 for these methods:
+     *
+     * 15     public function everyPathReturns(): int
+     * 16     {
+     * 17         try {
+     * 18             return $this->value();
+     * 19         } catch (Exception) {
+     * 20             return 0;
+     * 21         } finally {
+     * 22             $this->cleanup();
+     * 23         }
+     * 24     }
+     * 25
+     * 26     public function loop(array $values): void
+     * 27     {
+     * 28         foreach ($values as $value) {
+     * 29             try {
+     * 30                 if ($value === 1) {
+     * 31                     continue;
+     * 32                 }
+     * 33
+     * 34                 break;
+     * 35             } finally {
+     * 36                 $this->cleanup();
+     * 37             }
+     * 38         }
+     * 39     }
+     */
+    public function testDoesNotCountJumpOverFinallyBlockButCountsBreakAndContinueThatLeaveTryBlock(): void
+    {
+        $dump = <<<'EOT'
+Example::everyPathReturns:
+     ; (lines=16, args=0, vars=0, tmps=3)
+     ; (before optimizer)
+     ; /path/to/Example.php:15-24
+L0018 0000 INIT_METHOD_CALL 0 THIS string("value")
+L0018 0001 T1 = DO_FCALL
+L0018 0002 VERIFY_RETURN_TYPE T1
+L0018 0003 T0 = FAST_CALL 0011 T1
+L0018 0004 RETURN T1
+L0018 0005 JMP 0009
+L0019 0006 CATCH string("Exception")
+L0020 0007 T0 = FAST_CALL 0011
+L0020 0008 RETURN int(0)
+L0021 0009 T0 = FAST_CALL 0011
+L0021 0010 JMP 0014
+L0022 0011 INIT_METHOD_CALL 0 THIS string("cleanup")
+L0022 0012 DO_FCALL
+L0022 0013 FAST_RET T0
+L0024 0014 VERIFY_RETURN_TYPE
+L0024 0015 RETURN null
+LIVE RANGES:
+     1: 0002 - 0004 (tmp/var)
+EXCEPTION TABLE:
+     0000, 0006, 0011, 0013
+
+Example::loop:
+     ; (lines=17, args=1, vars=2, tmps=4)
+     ; (before optimizer)
+     ; /path/to/Example.php:26-39
+L0026 0000 CV0($values) = RECV 1
+L0028 0001 T2 = FE_RESET_R CV0($values) 0015
+L0028 0002 FE_FETCH_R T2 CV1($value) 0015
+L0030 0003 T4 = IS_IDENTICAL CV1($value) int(1)
+L0030 0004 JMPZ T4 0007
+L0031 0005 T3 = FAST_CALL 0011
+L0031 0006 JMP 0002
+L0034 0007 T3 = FAST_CALL 0011
+L0034 0008 JMP 0015
+L0035 0009 T3 = FAST_CALL 0011
+L0035 0010 JMP 0014
+L0036 0011 INIT_METHOD_CALL 0 THIS string("cleanup")
+L0036 0012 DO_FCALL
+L0036 0013 FAST_RET T3
+L0028 0014 JMP 0002
+L0028 0015 FE_FREE T2
+L0039 0016 RETURN null
+LIVE RANGES:
+     2: 0002 - 0015 (loop)
+EXCEPTION TABLE:
+     0003, -, 0011, 0013
+EOT;
+
+        $this->assertSame(
+            [
+                '/path/to/Example.php' => [
+                    18 => true,
+                    19 => true,
+                    20 => true,
+                    22 => true,
+                    28 => true,
+                    30 => true,
+                    31 => true,
+                    34 => true,
+                    36 => true,
+                ],
+            ],
+            $this->parse($dump),
+        );
+    }
+
     #[TestDox('Rejects dump without line numbers (PHP < 8.6)')]
     public function testRejectsDumpWithoutLineNumbers(): void
     {

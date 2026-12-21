@@ -10,6 +10,12 @@ All notable changes are documented in this file using the [Keep a CHANGELOG](htt
 
 * A code coverage driver can describe a branch in terms of the source code. The data for a branch has an optional `source` element with the offsets of the first byte of the code that the branch belongs to and of the first byte after it (`start` and `end`), the condition of an `if` statement, for instance, and a name for the outcome that the branch stands for (`outcome`), `true` or `false`, for instance. Branches of a file with the same offsets are the outcomes of the same decision. Xdebug does not provide this information
 
+#### Report Generation
+
+* The view for branch coverage of the HTML report shows the code and the outcome of a branch that the code coverage driver describes in terms of the source code (`$a > 0: false`, for example)
+  * Next to the line of such a branch, it shows which outcomes of the code were taken. The popover of the line lists them
+  * The "Branches" section has an "Outcome" column for a method or function with such a branch
+
 ### Changed
 
 #### Serialization and Merging

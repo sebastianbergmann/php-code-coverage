@@ -12,6 +12,7 @@ namespace SebastianBergmann\CodeCoverage\Report\Html;
 use const PHP_INT_MAX;
 use function array_key_exists;
 use function array_keys;
+use function array_map;
 use function array_merge;
 use function array_pop;
 use function array_slice;
@@ -19,8 +20,10 @@ use function array_unique;
 use function array_values;
 use function count;
 use function explode;
+use function file_get_contents;
 use function htmlspecialchars;
 use function implode;
+use function is_file;
 use function min;
 use function range;
 use function sprintf;
@@ -37,6 +40,7 @@ use SebastianBergmann\CodeCoverage\FileCouldNotBeWrittenException;
 use SebastianBergmann\CodeCoverage\Node\File as FileNode;
 use SebastianBergmann\CodeCoverage\Util\Json;
 use SebastianBergmann\CodeCoverage\Util\Percentage;
+use SebastianBergmann\CodeCoverage\Util\SourceExcerpt;
 use SebastianBergmann\Template\Exception;
 use SebastianBergmann\Template\Template;
 
@@ -55,6 +59,10 @@ use SebastianBergmann\Template\Template;
  *     lineEnd: int,
  *     backward: bool,
  *     state: 'hit'|'miss'|'unknown',
+ * }
+ * @phpstan-type DescribedDecisionType array{
+ *     code: non-empty-string,
+ *     outcomes: non-empty-list<array{label: non-empty-string, taken: bool}>,
  * }
  */
 final class File extends Renderer
@@ -600,8 +608,9 @@ final class File extends Renderer
         $testData             = $node->testData();
         $codeLines            = $this->highlightedSourceFor($node);
 
-        $lineData          = [];
-        $decisionPointData = [];
+        $lineData           = [];
+        $decisionPointData  = [];
+        $describedDecisions = $this->describedDecisionsByLine($node);
 
         foreach (array_keys($codeLines) as $line) {
             $lineData[$line + 1] = [
@@ -676,7 +685,15 @@ final class File extends Renderer
                 if (isset($decisionPointData[$i])) {
                     $coverageCount  = $this->renderOutcomeMarkers($decisionPointData[$i]);
                     $popoverContent = htmlspecialchars(
-                        $this->renderOutcomes($decisionPointData[$i], $numTests > 0),
+                        $this->renderOutcomes($decisionPointData[$i], $numTests > 0 && !isset($describedDecisions[$i])),
+                        self::HTML_SPECIAL_CHARS_FLAGS,
+                    );
+                }
+
+                if (isset($describedDecisions[$i])) {
+                    $coverageCount .= $this->renderDescribedOutcomeMarkers($describedDecisions[$i]);
+                    $popoverContent .= htmlspecialchars(
+                        $this->renderDescribedOutcomes($describedDecisions[$i], $numTests > 0),
                         self::HTML_SPECIAL_CHARS_FLAGS,
                     );
                 }
@@ -846,6 +863,7 @@ final class File extends Renderer
 
         $coverageData = $this->sortedByStartLine($node->functionCoverageData());
         $testData     = $node->testData();
+        $source       = $this->sourceOfFileWithDescribedBranches($node);
         $branches     = '';
 
         /** @var ProcessedFunctionCoverageData $methodData */
@@ -870,9 +888,11 @@ final class File extends Renderer
                 $branchCount,
             );
 
+            $descriptions = $this->branchDescriptions($methodData, $source);
+
             $branches .= '   <h3 class="structure-heading"><a name="' . htmlspecialchars($methodName, self::HTML_SPECIAL_CHARS_FLAGS) . '">' . $this->abbreviateMethodName($methodName) . '</a>' . $badge . '</h3>' . "\n";
             $branches .= '   <table class="structure-table">' . "\n";
-            $branches .= '    <thead><tr><th>#</th><th>Lines</th><th>Status</th><th>Leads to</th><th>Tests</th></tr></thead>' . "\n";
+            $branches .= '    <thead><tr><th>#</th><th>Lines</th>' . ($descriptions !== [] ? '<th>Outcome</th>' : '') . '<th>Status</th><th>Leads to</th><th>Tests</th></tr></thead>' . "\n";
             $branches .= '    <tbody>' . "\n";
 
             $branchIndex   = 1;
@@ -919,11 +939,26 @@ final class File extends Renderer
                     );
                 }
 
+                $descriptionCell = '';
+
+                if ($descriptions !== []) {
+                    $descriptionCell = '<td>&mdash;</td>';
+
+                    if (isset($descriptions[$branchId])) {
+                        $descriptionCell = sprintf(
+                            '<td><code>%s</code>: %s</td>',
+                            htmlspecialchars($descriptions[$branchId]['code'], self::HTML_SPECIAL_CHARS_FLAGS),
+                            htmlspecialchars($descriptions[$branchId]['outcome'], self::HTML_SPECIAL_CHARS_FLAGS),
+                        );
+                    }
+                }
+
                 $branches .= sprintf(
-                    '     <tr class="%s"><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' . "\n",
+                    '     <tr class="%s"><td>%d</td><td>%s</td>%s<td>%s</td><td>%s</td><td>%s</td></tr>' . "\n",
                     $statusClass,
                     $branchIndex,
                     $linesLabel,
+                    $descriptionCell,
                     $statusLabel,
                     $this->renderLeadsTo($this->edgesOutOf($branchId, $branch, $methodData->branches, $branchNumbers)),
                     $testsLabel,
@@ -938,6 +973,196 @@ final class File extends Renderer
         $branchesTemplate->setVar(['branches' => $branches]);
 
         return $branchesTemplate->render();
+    }
+
+    /**
+     * The source of a file, when the driver described at least one of its
+     * branches in terms of the source code and the file can be read.
+     */
+    private function sourceOfFileWithDescribedBranches(FileNode $node): ?string
+    {
+        $path = $node->pathAsString();
+
+        foreach ($node->functionCoverageData() as $function) {
+            foreach ($function->branches as $branch) {
+                if ($branch->source === null) {
+                    continue;
+                }
+
+                if (!is_file($path)) {
+                    // @codeCoverageIgnoreStart
+                    return null;
+                    // @codeCoverageIgnoreEnd
+                }
+
+                $source = @file_get_contents($path);
+
+                if ($source === false) {
+                    // @codeCoverageIgnoreStart
+                    return null;
+                    // @codeCoverageIgnoreEnd
+                }
+
+                return $source;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * What each branch of a function that the driver described in terms of
+     * the source code stands for: the code that it belongs to, and its outcome.
+     *
+     * @return array<int, array{code: non-empty-string, outcome: non-empty-string}>
+     */
+    private function branchDescriptions(ProcessedFunctionCoverageData $function, ?string $source): array
+    {
+        if ($source === null) {
+            return [];
+        }
+
+        $descriptions = [];
+
+        foreach ($function->branches as $branchId => $branch) {
+            if ($branch->source === null) {
+                continue;
+            }
+
+            $code = SourceExcerpt::between($source, $branch->source['start'], $branch->source['end']);
+
+            if ($code === null) {
+                continue;
+            }
+
+            $descriptions[$branchId] = ['code' => $code, 'outcome' => $branch->source['outcome']];
+        }
+
+        return $descriptions;
+    }
+
+    /**
+     * The decisions that the driver described in terms of the source code,
+     * each with its outcomes and whether they were taken, for the line that
+     * its branches are reported for. Branches that belong to the same code are
+     * the outcomes of one decision.
+     *
+     * @return array<int, non-empty-list<DescribedDecisionType>>
+     */
+    private function describedDecisionsByLine(FileNode $node): array
+    {
+        $source = $this->sourceOfFileWithDescribedBranches($node);
+
+        if ($source === null) {
+            return [];
+        }
+
+        $decisions = [];
+
+        foreach ($node->functionCoverageData() as $function) {
+            $descriptions = $this->branchDescriptions($function, $source);
+
+            foreach ($function->branches as $branchId => $branch) {
+                if (!isset($descriptions[$branchId]) || $branch->source === null) {
+                    continue;
+                }
+
+                $key = $branch->source['start'] . ':' . $branch->source['end'];
+
+                $decisions[$branch->line_end][$key]['code']       = $descriptions[$branchId]['code'];
+                $decisions[$branch->line_end][$key]['outcomes'][] = [
+                    'label' => $descriptions[$branchId]['outcome'],
+                    'taken' => $branch->hit !== [],
+                ];
+            }
+        }
+
+        return array_map(array_values(...), $decisions);
+    }
+
+    /**
+     * The markers that are shown next to a line for the decisions that the
+     * driver described in terms of the source code: one marker for each
+     * outcome.
+     *
+     * @param non-empty-list<DescribedDecisionType> $decisions
+     */
+    private function renderDescribedOutcomeMarkers(array $decisions): string
+    {
+        $groups = '';
+        $total  = 0;
+        $taken  = 0;
+
+        foreach ($decisions as $decision) {
+            $markers = '';
+
+            foreach ($decision['outcomes'] as $outcome) {
+                $total++;
+
+                $title = htmlspecialchars($decision['code'] . ': ' . $outcome['label'], self::HTML_SPECIAL_CHARS_FLAGS);
+
+                if ($outcome['taken']) {
+                    $taken++;
+
+                    $markers .= '<span class="branch-hit" aria-hidden="true" title="' . $title . ': taken">&bull;</span>';
+                } else {
+                    $markers .= '<span class="branch-miss" aria-hidden="true" title="' . $title . ': not taken">&#9702;</span>';
+                }
+            }
+
+            $groups .= '<span class="branch-markers">' . $markers . '</span>';
+        }
+
+        if ($total > self::MAX_RENDERED_OUTCOME_MARKERS) {
+            $groups = sprintf(
+                '<span class="branch-markers %s" aria-hidden="true">%d/%d</span>',
+                $taken === $total ? 'branch-hit' : 'branch-miss',
+                $taken,
+                $total,
+            );
+        }
+
+        return $groups . sprintf(
+            '<span class="visually-hidden">%d of %d outcomes taken</span>',
+            $taken,
+            $total,
+        );
+    }
+
+    /**
+     * The outcomes of the decisions that the driver described in terms of the
+     * source code, for the popover of the line that they are reported for.
+     *
+     * @param non-empty-list<DescribedDecisionType> $decisions
+     */
+    private function renderDescribedOutcomes(array $decisions, bool $isFollowedByTests): string
+    {
+        $html = '';
+
+        foreach ($decisions as $decision) {
+            $html .= sprintf(
+                '<p class="popover-heading">Outcomes of <code>%s</code></p>',
+                htmlspecialchars($decision['code'], self::HTML_SPECIAL_CHARS_FLAGS),
+            );
+
+            $html .= '<ul class="branch-outcomes">';
+
+            foreach ($decision['outcomes'] as $outcome) {
+                $label = htmlspecialchars($outcome['label'], self::HTML_SPECIAL_CHARS_FLAGS);
+
+                $html .= $outcome['taken']
+                    ? '<li><span class="branch-hit" aria-hidden="true">&bull;</span> ' . $label . ': taken</li>'
+                    : '<li><span class="branch-miss" aria-hidden="true">&#9702;</span> ' . $label . ': not taken</li>';
+            }
+
+            $html .= '</ul>';
+        }
+
+        if ($isFollowedByTests) {
+            $html .= '<p class="popover-heading">Tests</p>';
+        }
+
+        return $html;
     }
 
     /**

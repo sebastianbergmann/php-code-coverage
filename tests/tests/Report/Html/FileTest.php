@@ -16,6 +16,7 @@ use function htmlspecialchars;
 use function is_dir;
 use function mkdir;
 use function rmdir;
+use function strpos;
 use function sys_get_temp_dir;
 use function uniqid;
 use function unlink;
@@ -219,6 +220,91 @@ final class FileTest extends TestCase
             ),
             $branch,
         );
+    }
+
+    /**
+     * The driver described the two branches of BankAccount::setBalance() as
+     * the outcomes of the condition on line 13: it was true, but never false.
+     */
+    public function testRendersOutcomesOfDecisionThatTheDriverDescribedInTermsOfTheSourceCode(): void
+    {
+        $source = file_get_contents(TEST_FILES_PATH . 'BankAccount.php');
+
+        $this->assertIsString($source);
+
+        $start = strpos($source, '$balance >= 0');
+
+        $this->assertIsInt($start);
+
+        $file = $this->file(
+            [
+                'BankAccount->setBalance' => new ProcessedFunctionCoverageData(
+                    [
+                        2 => new ProcessedBranchCoverageData(0, 0, 13, 13, [0 => 1], [], [], ['start' => $start, 'end' => $start + 13, 'outcome' => 'true']),
+                        3 => new ProcessedBranchCoverageData(0, 0, 13, 13, [], [], [], ['start' => $start, 'end' => $start + 13, 'outcome' => 'false']),
+                        4 => new ProcessedBranchCoverageData(0, 0, 14, 14, [0 => 1], [], []),
+                    ],
+                    [],
+                ),
+            ],
+        );
+
+        $this->renderer(true, false)->render($file, $this->target());
+
+        $branch = file_get_contents($this->target() . '_branch.html');
+
+        $this->assertNotFalse($branch);
+
+        // the markers next to the line
+        $this->assertStringContainsString(
+            '<span class="branch-markers">' .
+            '<span class="branch-hit" aria-hidden="true" title="$balance &gt;= 0: true: taken">&bull;</span>' .
+            '<span class="branch-miss" aria-hidden="true" title="$balance &gt;= 0: false: not taken">&#9702;</span>' .
+            '</span><span class="visually-hidden">1 of 2 outcomes taken</span>',
+            $branch,
+        );
+
+        // the popover of the line
+        $this->assertStringContainsString(
+            htmlspecialchars(
+                '<p class="popover-heading">Outcomes of <code>$balance &gt;= 0</code></p>' .
+                '<ul class="branch-outcomes">' .
+                '<li><span class="branch-hit" aria-hidden="true">&bull;</span> true: taken</li>' .
+                '<li><span class="branch-miss" aria-hidden="true">&#9702;</span> false: not taken</li>' .
+                '</ul>' .
+                '<p class="popover-heading">Tests</p>',
+                ENT_COMPAT,
+            ),
+            $branch,
+        );
+
+        // the "Branches" section
+        $this->assertStringContainsString('<th>Lines</th><th>Outcome</th><th>Status</th>', $branch);
+        $this->assertStringContainsString('<td><a href="#13">L13</a></td><td><code>$balance &gt;= 0</code>: true</td><td>Covered</td>', $branch);
+        $this->assertStringContainsString('<td><a href="#13">L13</a></td><td><code>$balance &gt;= 0</code>: false</td><td>Not covered</td>', $branch);
+        $this->assertStringContainsString('<td><a href="#14">L14</a></td><td>&mdash;</td><td>Covered</td>', $branch);
+    }
+
+    public function testDoesNotRenderAnOutcomeColumnWhenTheDriverDescribedNoBranchInTermsOfTheSourceCode(): void
+    {
+        $file = $this->file(
+            [
+                'BankAccount->setBalance' => new ProcessedFunctionCoverageData(
+                    [
+                        0 => new ProcessedBranchCoverageData(0, 4, 11, 13, [0 => 1], [], []),
+                    ],
+                    [],
+                ),
+            ],
+        );
+
+        $this->renderer(true, false)->render($file, $this->target());
+
+        $branch = file_get_contents($this->target() . '_branch.html');
+
+        $this->assertNotFalse($branch);
+        $this->assertStringContainsString('<th>Lines</th><th>Status</th>', $branch);
+        $this->assertStringNotContainsString('<th>Outcome</th>', $branch);
     }
 
     private function renderer(bool $hasBranchCoverage, bool $hasPathCoverage): File

@@ -23,4 +23,8 @@ All notable changes are documented in this file using the [Keep a CHANGELOG](htt
 
 * Serialized code coverage data stores how a code coverage driver describes a branch in terms of the source code. Code coverage data that was serialized by an earlier version cannot be read: a `VersionMismatchException` is thrown
 
+### Fixed
+
+* Line with the `isset` or `empty` keyword in the condition of an `if` or `elseif` statement is reported as not covered when the operand of `isset()` or `empty()` starts on a later line and the executable lines are determined from the syntax
+
 [14.7.0]: https://github.com/sebastianbergmann/php-code-coverage/compare/14.6.4...main

@@ -639,6 +639,28 @@ final class ExecutableLinesFindingVisitorTest extends TestCase
         $this->assertArrayNotHasKey(7, $branchOperatorLines);
     }
 
+    public function testLineOfIssetOrEmptyKeywordInConditionIsNotMarkedAsBranchOperatorWhenOperandIsOnLaterLine(): void
+    {
+        $branchOperatorLines = $this->visit(
+            __DIR__ . '/../../../_files/source_isset_and_empty_on_multiple_lines.php',
+        )->branchOperatorLines();
+
+        // Condition of an if statement: isset() on line 6, its operand on
+        // line 7
+        $this->assertArrayNotHasKey(6, $branchOperatorLines);
+        $this->assertArrayHasKey(7, $branchOperatorLines);
+
+        // Condition of an elseif statement: !empty() on line 21, its operand
+        // on line 22
+        $this->assertArrayNotHasKey(21, $branchOperatorLines);
+        $this->assertArrayHasKey(22, $branchOperatorLines);
+
+        // Condition of an if statement: isset() starts on the line of the
+        // if keyword (33), its first operand is on line 34
+        $this->assertArrayNotHasKey(33, $branchOperatorLines);
+        $this->assertArrayHasKey(34, $branchOperatorLines);
+    }
+
     public function testTernaryInOperandOfBooleanAndInsideArrayLiteralCreatesSeparateBranches(): void
     {
         $executableLines = $this->executableLinesGroupedByBranch(

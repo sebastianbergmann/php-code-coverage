@@ -1068,11 +1068,35 @@ final class ExecutableLinesFindingVisitor extends NodeVisitorAbstract
      */
     private function enterConditional(Node $node): void
     {
-        $this->setLineBranch(
-            $node->cond->getStartLine(),
-            $node->cond->getStartLine(),
-            ++$this->nextBranch,
-        );
+        $line = $this->firstLineOfCondition($node->cond);
+
+        $this->setLineBranch($line, $line, ++$this->nextBranch);
+    }
+
+    /**
+     * PHP attributes the opcodes of isset() and empty() to the lines of
+     * their operands, and the opcode of ! to the line its operand ends on.
+     * The line of the isset or empty keyword, or of the ! operator, carries
+     * no opcode when the operand starts on a later line.
+     */
+    private function firstLineOfCondition(Node\Expr $cond): int
+    {
+        if ($cond instanceof Node\Expr\BinaryOp) {
+            return $this->firstLineOfCondition($cond->left);
+        }
+
+        if ($cond instanceof Node\Expr\BooleanNot ||
+            $cond instanceof Node\Expr\Empty_) {
+            return $this->firstLineOfCondition($cond->expr);
+        }
+
+        if ($cond instanceof Node\Expr\Isset_) {
+            foreach ($cond->vars as $var) {
+                return $this->firstLineOfCondition($var);
+            }
+        }
+
+        return $cond->getStartLine();
     }
 
     private function enterCase(Node\Stmt\Case_ $node): void

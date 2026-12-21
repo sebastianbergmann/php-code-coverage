@@ -732,6 +732,63 @@ final class FilterProcessorTest extends TestCase
         );
     }
 
+    public function testApplyExecutableLinesFilterDoesNotMarkLineOfIssetOrEmptyKeywordInConditionAsNotExecutedWhenOperandIsOnLaterLine(): void
+    {
+        $file = self::realpath(__DIR__ . '/../_files/source_isset_and_empty_on_multiple_lines.php');
+
+        // Line coverage as reported by Xdebug 3.5 after every function was
+        // called such that the condition with isset() or empty() is
+        // evaluated.
+        //
+        // PHP attributes the opcodes of isset() and empty() to the lines of
+        // their operands (7, 22, and 34). The lines of the isset and empty
+        // keywords (6, 21, and 33) carry no opcode and are not reported.
+        // They get the status of the lines of the operands.
+        $this->assertSame(
+            [
+                6  => 1,
+                7  => 1,
+                8  => 1,
+                10 => -1,
+                13 => 1,
+                18 => 1,
+                19 => -1,
+                21 => 1,
+                22 => 1,
+                23 => 1,
+                25 => 1,
+                28 => -1,
+                33 => 1,
+                34 => 1,
+                35 => 1,
+                36 => 1,
+                37 => 1,
+                40 => -1,
+            ],
+            $this->lineCoverageAfterExecutableLinesFilter(
+                $file,
+                [
+                    7  => 1,
+                    8  => 1,
+                    10 => -1,
+                    13 => 1,
+                    14 => -1,
+                    18 => 1,
+                    19 => -1,
+                    22 => 1,
+                    25 => 1,
+                    28 => -1,
+                    29 => -1,
+                    34 => 1,
+                    35 => 1,
+                    37 => 1,
+                    40 => -1,
+                    41 => -1,
+                ],
+            ),
+        );
+    }
+
     public function testApplyExecutableLinesFilterDoesNotMarkOperandOfBooleanAndThatIsEvaluatedByCompilerAsNotExecuted(): void
     {
         $file = self::realpath(__DIR__ . '/../_files/source_boolean_and_with_operand_without_variable.php');

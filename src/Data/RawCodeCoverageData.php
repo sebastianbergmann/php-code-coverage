@@ -57,6 +57,13 @@ use SebastianBergmann\CodeCoverage\StaticAnalysis\FileAnalyser;
  * optional for drivers that do not model a branch graph: empty arrays are valid, reports
  * that render a control flow graph degrade gracefully.
  *
+ * source of a branch describes the branch in terms of the source code, for drivers that
+ * know it: start and end are the byte offsets into the file of the first byte of the code
+ * that the branch belongs to (the condition of an if statement, for instance) and of the
+ * first byte after it; outcome names what the branch stands for ("true" or "false", for
+ * instance). The key is optional: reports describe a branch without it by its lines.
+ * Branches of the same file with the same start and end are the outcomes of one decision.
+ *
  * line_start <= line_end is an invariant of BranchCoverageType. Xdebug reports loop
  * back-edge branches with line_start > line_end; fromXdebugWithPathCoverage(),
  * fromXdebugWithBranchCoverage(), and fromLineAndBranchCoverage() normalize them, so
@@ -72,6 +79,11 @@ use SebastianBergmann\CodeCoverage\StaticAnalysis\FileAnalyser;
  * @no-named-arguments Parameter names are not covered by the backward compatibility promise for phpunit/php-code-coverage
  *
  * @phpstan-type LinesCoverageType array<positive-int, int>
+ * @phpstan-type BranchSourceType array{
+ *     start: non-negative-int,
+ *     end: non-negative-int,
+ *     outcome: non-empty-string,
+ * }
  * @phpstan-type BranchCoverageType array{
  *     op_start: int,
  *     op_end: int,
@@ -80,6 +92,7 @@ use SebastianBergmann\CodeCoverage\StaticAnalysis\FileAnalyser;
  *     hit: int,
  *     out: array<int, int>,
  *     out_hit: array<int, non-negative-int>,
+ *     source?: BranchSourceType,
  * }
  * @phpstan-type PathCoverageType array{
  *     path: array<int, int>,

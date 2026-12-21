@@ -42,6 +42,49 @@ final class ProcessedBranchCoverageDataTest extends TestCase
         $this->assertSame([0 => 0, 1 => 0], $data->out_hit);
     }
 
+    public function testHasNoDescriptionInTermsOfTheSourceCodeWhenTheDriverDoesNotProvideOne(): void
+    {
+        $data = ProcessedBranchCoverageData::fromXdebugCoverage(
+            [
+                'op_start'   => 0,
+                'op_end'     => 5,
+                'line_start' => 11,
+                'line_end'   => 12,
+                'hit'        => 1,
+                'out'        => [],
+                'out_hit'    => [],
+            ],
+        );
+
+        $this->assertNull($data->source);
+    }
+
+    public function testKeepsTheDescriptionInTermsOfTheSourceCodeThatTheDriverProvides(): void
+    {
+        $source = ['start' => 120, 'end' => 133, 'outcome' => 'false'];
+
+        $data = ProcessedBranchCoverageData::fromXdebugCoverage(
+            [
+                'op_start'   => 0,
+                'op_end'     => 0,
+                'line_start' => 11,
+                'line_end'   => 11,
+                'hit'        => 0,
+                'out'        => [],
+                'out_hit'    => [],
+                'source'     => $source,
+            ],
+        );
+
+        $this->assertSame($source, $data->source);
+
+        $data->recordHit(0, 1, []);
+
+        $this->assertSame($source, $data->withRemappedTestIndexes([0 => 1])->source);
+        $this->assertSame($source, $data->merge(new ProcessedBranchCoverageData(0, 0, 11, 11, [1 => 1], [], []))->source);
+        $this->assertSame($source, new ProcessedBranchCoverageData(0, 0, 11, 11, [1 => 1], [], [])->merge($data)->source);
+    }
+
     public function testRecordHitRecordsTraversalCountForTestCase(): void
     {
         $data = new ProcessedBranchCoverageData(0, 5, 11, 12, [], [], []);

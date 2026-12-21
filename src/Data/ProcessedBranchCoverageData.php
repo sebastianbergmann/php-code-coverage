@@ -18,6 +18,7 @@ use NoDiscard;
  *
  * @phpstan-import-type TestIndexType from ProcessedCodeCoverageData
  * @phpstan-import-type BranchCoverageType from RawCodeCoverageData
+ * @phpstan-import-type BranchSourceType from RawCodeCoverageData
  */
 final class ProcessedBranchCoverageData
 {
@@ -39,6 +40,13 @@ final class ProcessedBranchCoverageData
      * @var array<int, non-negative-int>
      */
     public array $out_hit;
+
+    /**
+     * What the branch is in terms of the source code, when the driver knows it.
+     *
+     * @var ?BranchSourceType
+     */
+    public readonly ?array $source;
 
     /**
      * The structure of the branch is taken from the raw data, what was executed is not:
@@ -65,6 +73,7 @@ final class ProcessedBranchCoverageData
             [],
             $xdebugCoverageData['out'],
             $outHit,
+            $xdebugCoverageData['source'] ?? null,
         );
     }
 
@@ -72,6 +81,7 @@ final class ProcessedBranchCoverageData
      * @param array<TestIndexType, positive-int> $hit
      * @param array<int, int>                    $out
      * @param array<int, non-negative-int>       $out_hit
+     * @param ?BranchSourceType                  $source
      */
     public function __construct(
         int $op_start,
@@ -81,7 +91,9 @@ final class ProcessedBranchCoverageData
         array $hit,
         array $out,
         array $out_hit,
+        ?array $source = null,
     ) {
+        $this->source     = $source;
         $this->out_hit    = $out_hit;
         $this->out        = $out;
         $this->hit        = $hit;
@@ -129,6 +141,7 @@ final class ProcessedBranchCoverageData
             HitMap::merge($this->hit, $data->hit),
             $this->out,
             $outHit,
+            $this->source ?? $data->source,
         );
     }
 
@@ -150,6 +163,7 @@ final class ProcessedBranchCoverageData
             HitMap::withRemappedTestIndexes($this->hit, $remap),
             $this->out,
             $this->out_hit,
+            $this->source,
         );
     }
 

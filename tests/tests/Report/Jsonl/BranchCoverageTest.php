@@ -9,6 +9,7 @@
  */
 namespace SebastianBergmann\CodeCoverage\Report\Jsonl;
 
+use function strpos;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Small;
 use PHPUnit\Framework\TestCase;
@@ -128,6 +129,62 @@ final class BranchCoverageTest extends TestCase
         $this->assertSame(2, $branchCoverage->executed);
         $this->assertSame(2, $branchCoverage->total);
         $this->assertSame([], $branchCoverage->uncoveredLines);
+    }
+
+    public function testReportsABranchThatWasNotExecutedInTermsOfTheSourceCodeWhenTheDriverDescribedIt(): void
+    {
+        $source = "<?php\nif (\$a > 0) {\n}\n";
+        $start  = strpos($source, '$a');
+
+        $this->assertIsInt($start);
+
+        $branchCoverage = BranchCoverage::fromBranches(
+            [
+                new ProcessedBranchCoverageData(0, 0, 2, 2, [0 => 1], [], [], ['start' => $start, 'end' => $start + 6, 'outcome' => 'true']),
+                new ProcessedBranchCoverageData(0, 0, 2, 2, [], [], [], ['start' => $start, 'end' => $start + 6, 'outcome' => 'false']),
+            ],
+            $source,
+        );
+
+        $this->assertSame([2], $branchCoverage->uncoveredLines);
+        $this->assertSame([['line' => 2, 'code' => '$a > 0', 'outcome' => 'false']], $branchCoverage->uncoveredOutcomes);
+    }
+
+    public function testReportsBranchesThatWereNotExecutedInTheOrderOfTheSourceCode(): void
+    {
+        $source = "<?php\nreturn \$a &&\n       \$b;\n";
+        $a      = strpos($source, '$a');
+        $b      = strpos($source, '$b');
+
+        $this->assertIsInt($a);
+        $this->assertIsInt($b);
+
+        $branchCoverage = BranchCoverage::fromBranches(
+            [
+                new ProcessedBranchCoverageData(0, 0, 3, 3, [], [], [], ['start' => $b, 'end' => $b + 2, 'outcome' => 'false']),
+                new ProcessedBranchCoverageData(0, 0, 2, 2, [], [], [], ['start' => $a, 'end' => $a + 2, 'outcome' => 'false']),
+            ],
+            $source,
+        );
+
+        $this->assertSame(
+            [
+                ['line' => 2, 'code' => '$a', 'outcome' => 'false'],
+                ['line' => 3, 'code' => '$b', 'outcome' => 'false'],
+            ],
+            $branchCoverage->uncoveredOutcomes,
+        );
+    }
+
+    public function testDoesNotReportABranchInTermsOfTheSourceCodeWithoutTheSourceOrWithOffsetsThatAreNotInIt(): void
+    {
+        $branches = [
+            new ProcessedBranchCoverageData(0, 0, 2, 2, [], [], [], ['start' => 100, 'end' => 106, 'outcome' => 'false']),
+            new ProcessedBranchCoverageData(0, 0, 3, 3, [], [], []),
+        ];
+
+        $this->assertSame([], BranchCoverage::fromBranches($branches)->uncoveredOutcomes);
+        $this->assertSame([], BranchCoverage::fromBranches($branches, '<?php')->uncoveredOutcomes);
     }
 
     /**

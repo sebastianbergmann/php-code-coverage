@@ -16,8 +16,10 @@ use const JSON_UNESCAPED_UNICODE;
 use const SORT_STRING;
 use function array_any;
 use function array_keys;
+use function array_map;
 use function count;
 use function fclose;
+use function file_get_contents;
 use function fopen;
 use function fwrite;
 use function is_dir;
@@ -344,6 +346,7 @@ final class Facade
     private function symbols(FileNode $file, array $lineCoverage, array $linesOfUncoveredStatements): array
     {
         $functionCoverage = $file->functionCoverageData();
+        $source           = $this->sourceOfFileWithDescribedBranches($file, $functionCoverage);
         $symbols          = [];
 
         foreach ($file->classesAndTraits() as $name => $classOrTrait) {
@@ -383,7 +386,7 @@ final class Facade
         $records = [];
 
         foreach ($symbols as $symbol) {
-            $record = $this->symbolRecord($symbol['name'], $symbol['startLine'], $symbol['endLine'], $lineCoverage, $linesOfUncoveredStatements, $symbol['branches']);
+            $record = $this->symbolRecord($symbol['name'], $symbol['startLine'], $symbol['endLine'], $lineCoverage, $linesOfUncoveredStatements, $symbol['branches'], $source);
 
             if ($record === null) {
                 continue;
@@ -403,10 +406,11 @@ final class Facade
      * @param array<positive-int, ?array<TestIndexType, positive-int>> $lineCoverage
      * @param array<positive-int, true>                                $linesOfUncoveredStatements the lines that are reported as not covered without being counted as executable lines, see linesOfUncoveredStatements()
      * @param ?array<int, ProcessedBranchCoverageData>                 $branches                   null when the driver collected no branch coverage
+     * @param ?string                                                  $source                     the source of the file when the driver described branches in terms of the source code, null otherwise
      *
-     * @return ?array{name: string, lines: non-empty-string, state: 'covered'|'partial'|'uncovered', uncovered?: list<non-empty-string>, branches?: array{executed: int, total: int, uncovered?: list<non-empty-string>}}
+     * @return ?array{name: string, lines: non-empty-string, state: 'covered'|'partial'|'uncovered', uncovered?: list<non-empty-string>, branches?: array{executed: int, total: int, uncovered?: list<non-empty-string>, uncoveredOutcomes?: list<array{line: int, code: string, outcome: string}>}}
      */
-    private function symbolRecord(string $name, int $startLine, int $endLine, array $lineCoverage, array $linesOfUncoveredStatements, ?array $branches): ?array
+    private function symbolRecord(string $name, int $startLine, int $endLine, array $lineCoverage, array $linesOfUncoveredStatements, ?array $branches, ?string $source = null): ?array
     {
         $executableLines      = 0;
         $uncoveredLines       = [];
@@ -438,7 +442,7 @@ final class Facade
         $branchCoverage = null;
 
         if ($branches !== null && count($branches) > 1) {
-            $branchCoverage = BranchCoverage::fromBranches($branches);
+            $branchCoverage = BranchCoverage::fromBranches($branches, $source);
         }
 
         if (count($uncoveredLines) === $executableLines) {
@@ -474,9 +478,48 @@ final class Facade
             if ($state !== 'uncovered' && $branchCoverage->uncoveredLines !== []) {
                 $record['branches']['uncovered'] = RangeEncoder::encode($branchCoverage->uncoveredLines);
             }
+
+            // What was not executed in terms of the source code: "the
+            // condition on line 63 was never false" instead of "line 63"
+            if ($state !== 'uncovered' && $branchCoverage->uncoveredOutcomes !== []) {
+                $record['branches']['uncoveredOutcomes'] = array_map(
+                    fn (array $outcome): array => [
+                        'line'    => $outcome['line'],
+                        'code'    => $this->ensureUtf8($outcome['code']),
+                        'outcome' => $this->ensureUtf8($outcome['outcome']),
+                    ],
+                    $branchCoverage->uncoveredOutcomes,
+                );
+            }
         }
 
         return $record;
+    }
+
+    /**
+     * @param array<non-empty-string, ProcessedFunctionCoverageData> $functionCoverage
+     *
+     * @return ?string the source of the file, when the driver described at least one of its branches in terms of the source code and the file can be read
+     */
+    private function sourceOfFileWithDescribedBranches(FileNode $file, array $functionCoverage): ?string
+    {
+        foreach ($functionCoverage as $function) {
+            foreach ($function->branches as $branch) {
+                if ($branch->source === null) {
+                    continue;
+                }
+
+                $source = @file_get_contents($file->pathAsString());
+
+                if ($source === false) {
+                    return null;
+                }
+
+                return $source;
+            }
+        }
+
+        return null;
     }
 
     /**

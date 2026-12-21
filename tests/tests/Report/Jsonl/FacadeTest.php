@@ -18,6 +18,7 @@ use function json_decode;
 use function mkdir;
 use function rmdir;
 use function rtrim;
+use function strpos;
 use function unlink;
 use DateTimeImmutable;
 use FilesystemIterator;
@@ -318,6 +319,92 @@ final class FacadeTest extends TestCase
         );
     }
 
+    /**
+     * The driver described the branches of the condition on line 13 of
+     * BankAccount.php in terms of the source code: the condition was never
+     * false.
+     */
+    public function testListsUncoveredBranchesInTermsOfTheSourceCodeWhenTheDriverDescribedThem(): void
+    {
+        $source = file_get_contents(TEST_FILES_PATH . 'BankAccount.php');
+
+        $this->assertIsString($source);
+
+        $start = strpos($source, '$balance >= 0');
+
+        $this->assertIsInt($start);
+
+        $root = new DirectoryNode(TEST_FILES_PATH);
+
+        $root->addFile(
+            $this->file(
+                'BankAccount.php',
+                $root,
+                [13 => [0 => 1], 14 => [0 => 1], 16 => []],
+                ['f' => new Function_('f', 'f', '', 11, 18, 'function f(): void', 2)],
+                [
+                    'f' => new ProcessedFunctionCoverageData(
+                        [
+                            0 => new ProcessedBranchCoverageData(0, 0, 13, 13, [0 => 1], [], [], ['start' => $start, 'end' => $start + 13, 'outcome' => 'true']),
+                            1 => new ProcessedBranchCoverageData(0, 0, 13, 13, [], [], [], ['start' => $start, 'end' => $start + 13, 'outcome' => 'false']),
+                        ],
+                        [],
+                    ),
+                ],
+                true,
+                [],
+                35,
+            ),
+        );
+
+        $this->assertSame(
+            [
+                [
+                    'name'      => 'f',
+                    'lines'     => '11-18',
+                    'state'     => 'partial',
+                    'uncovered' => ['16'],
+                    'branches'  => [
+                        'executed'          => 1,
+                        'total'             => 2,
+                        'uncovered'         => ['13'],
+                        'uncoveredOutcomes' => [['line' => 13, 'code' => '$balance >= 0', 'outcome' => 'false']],
+                    ],
+                ],
+            ],
+            $this->symbolRecords($root),
+        );
+    }
+
+    public function testListsUncoveredBranchesByTheirLinesOnlyWhenTheSourceCannotBeRead(): void
+    {
+        $report = $this->reportForFileWithFunctions(
+            [2 => [0 => 1], 3 => [0 => 1]],
+            ['f' => new Function_('f', 'f', '', 1, 5, 'function f(): void', 2)],
+            [
+                'f' => new ProcessedFunctionCoverageData(
+                    [
+                        0 => new ProcessedBranchCoverageData(0, 0, 2, 2, [0 => 1], [], [], ['start' => 10, 'end' => 16, 'outcome' => 'true']),
+                        1 => new ProcessedBranchCoverageData(0, 0, 2, 2, [], [], [], ['start' => 10, 'end' => 16, 'outcome' => 'false']),
+                    ],
+                    [],
+                ),
+            ],
+        );
+
+        $this->assertSame(
+            [
+                [
+                    'name'     => 'f',
+                    'lines'    => '1-5',
+                    'state'    => 'partial',
+                    'branches' => ['executed' => 1, 'total' => 2, 'uncovered' => ['2']],
+                ],
+            ],
+            $this->symbolRecords($report),
+        );
+    }
+
     public function testDoesNotReportBranchesOfSymbolForWhichNoBranchCoverageDataIsAvailable(): void
     {
         $report = $this->reportForFileWithFunctions(
@@ -592,8 +679,9 @@ final class FacadeTest extends TestCase
      * @param array<string, Function_>                                    $functions
      * @param array<non-empty-string, ProcessedFunctionCoverageData>      $functionCoverage
      * @param array<positive-int, int>                                    $linesOfStatements
+     * @param positive-int                                                $linesOfCode
      */
-    private function file(string $name, DirectoryNode $parent, array $lineCoverage, array $functions = [], array $functionCoverage = [], bool $hasBranchCoverageData = false, array $linesOfStatements = []): FileNode
+    private function file(string $name, DirectoryNode $parent, array $lineCoverage, array $functions = [], array $functionCoverage = [], bool $hasBranchCoverageData = false, array $linesOfStatements = [], int $linesOfCode = 10): FileNode
     {
         return new FileNode(
             $name,
@@ -605,7 +693,7 @@ final class FacadeTest extends TestCase
             [],
             [],
             $functions,
-            new LinesOfCode(10, 0, 10),
+            new LinesOfCode($linesOfCode, 0, $linesOfCode),
             $hasBranchCoverageData,
             false,
             null,
@@ -615,7 +703,7 @@ final class FacadeTest extends TestCase
                     [],
                     [],
                     [],
-                    new LinesOfCode(10, 0, 10),
+                    new LinesOfCode($linesOfCode, 0, $linesOfCode),
                     $linesOfStatements,
                     [],
                     [],

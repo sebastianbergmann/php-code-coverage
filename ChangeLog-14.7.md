@@ -15,6 +15,7 @@ All notable changes are documented in this file using the [Keep a CHANGELOG](htt
 * The view for branch coverage of the HTML report shows the code and the outcome of a branch that the code coverage driver describes in terms of the source code (`$a > 0: false`, for example)
   * Next to the line of such a branch, it shows which outcomes of the code were taken. The popover of the line lists them
   * The "Branches" section has an "Outcome" column for a method or function with such a branch
+* The JSONL report lists the outcomes that were not taken for the branches that the code coverage driver describes in terms of the source code: `branches` of a symbol has an `uncoveredOutcomes` key with the line (`line`), the code (`code`), and the outcome (`outcome`) of each of them, in the order of the source code. The key is left out when there is no such outcome
 
 ### Changed
 

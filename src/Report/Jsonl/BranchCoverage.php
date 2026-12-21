@@ -9,9 +9,12 @@
  */
 namespace SebastianBergmann\CodeCoverage\Report\Jsonl;
 
+use function array_map;
 use function count;
+use function usort;
 use SebastianBergmann\CodeCoverage\Data\ProcessedBranchCoverageData;
 use SebastianBergmann\CodeCoverage\Driver\Driver;
+use SebastianBergmann\CodeCoverage\Util\SourceExcerpt;
 
 /**
  * @internal This class is not covered by the backward compatibility promise for phpunit/php-code-coverage
@@ -29,17 +32,41 @@ final readonly class BranchCoverage
     public array $uncoveredLines;
 
     /**
-     * @param array<int, ProcessedBranchCoverageData> $branches
+     * The branches that were not executed and that the driver described in
+     * terms of the source code: the line they are reported for, the code that
+     * they belong to, and their outcome.
+     *
+     * @var list<array{line: int, code: non-empty-string, outcome: non-empty-string}>
      */
-    public static function fromBranches(array $branches): self
+    public array $uncoveredOutcomes;
+
+    /**
+     * @param array<int, ProcessedBranchCoverageData> $branches
+     * @param ?string                                 $source   the source of the file, null when it is not known
+     */
+    public static function fromBranches(array $branches, ?string $source = null): self
     {
-        $executed       = 0;
-        $uncoveredLines = [];
+        $executed          = 0;
+        $uncoveredLines    = [];
+        $uncoveredOutcomes = [];
 
         foreach ($branches as $branch) {
             if ($branch->hit === []) {
                 for ($line = $branch->line_start; $line <= $branch->line_end; $line++) {
                     $uncoveredLines[] = $line;
+                }
+
+                if ($source !== null && $branch->source !== null) {
+                    $code = SourceExcerpt::between($source, $branch->source['start'], $branch->source['end']);
+
+                    if ($code !== null) {
+                        $uncoveredOutcomes[] = [
+                            'start'   => $branch->source['start'],
+                            'line'    => $branch->line_end,
+                            'code'    => $code,
+                            'outcome' => $branch->source['outcome'],
+                        ];
+                    }
                 }
 
                 continue;
@@ -71,16 +98,32 @@ final readonly class BranchCoverage
             }
         }
 
-        return new self($executed, count($branches), $uncoveredLines);
+        // In the order of the source, whatever the order of the branches is
+        usort(
+            $uncoveredOutcomes,
+            static fn (array $a, array $b): int => $a['start'] <=> $b['start'],
+        );
+
+        return new self(
+            $executed,
+            count($branches),
+            $uncoveredLines,
+            array_map(
+                static fn (array $outcome): array => ['line' => $outcome['line'], 'code' => $outcome['code'], 'outcome' => $outcome['outcome']],
+                $uncoveredOutcomes,
+            ),
+        );
     }
 
     /**
-     * @param list<int> $uncoveredLines
+     * @param list<int>                                                                 $uncoveredLines
+     * @param list<array{line: int, code: non-empty-string, outcome: non-empty-string}> $uncoveredOutcomes
      */
-    private function __construct(int $executed, int $total, array $uncoveredLines)
+    private function __construct(int $executed, int $total, array $uncoveredLines, array $uncoveredOutcomes)
     {
-        $this->executed       = $executed;
-        $this->total          = $total;
-        $this->uncoveredLines = $uncoveredLines;
+        $this->executed          = $executed;
+        $this->total             = $total;
+        $this->uncoveredLines    = $uncoveredLines;
+        $this->uncoveredOutcomes = $uncoveredOutcomes;
     }
 }

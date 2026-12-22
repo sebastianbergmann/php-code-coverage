@@ -46,8 +46,8 @@ use PhpParser\NodeVisitorAbstract;
  *  - {@see branchOperatorLines()}:
  *      A precise subset. Only lines added by handlers for AST nodes whose
  *      execution is guaranteed to emit an opcode (match arm bodies, ternary
- *      branches, coalesce right-hand side, conditional and loop conditions,
- *      function-call sites, arrow-function bodies, …) are included. Lines
+ *      branches, coalesce right-hand side, loop conditions, function-call
+ *      sites, arrow-function bodies, …) are included. Lines
  *      contributed only by the generic statement default ("anything else")
  *      are excluded. The filter pipeline force-marks lines from this set as
  *      not-executed when the driver did not report them, so reachable but
@@ -1064,15 +1064,21 @@ final class ExecutableLinesFindingVisitor extends NodeVisitorAbstract
     }
 
     /**
+     * The first line of the condition gets a branch of its own, but it is
+     * not marked as not executed when the driver does not report it: that
+     * line carries no opcode when the condition spans multiple lines and PHP
+     * attributes its opcodes to later lines. This is the case when the line
+     * only holds the isset or empty keyword, a unary operator, or a variable
+     * that is the left operand of an operator, or the object of a property
+     * fetch, on a later line, for instance.
+     *
      * @param Node\Stmt\ElseIf_|Node\Stmt\If_ $node
      */
     private function enterConditional(Node $node): void
     {
-        $this->setLineBranch(
-            $node->cond->getStartLine(),
-            $node->cond->getStartLine(),
-            ++$this->nextBranch,
-        );
+        $line = max(1, $node->cond->getStartLine());
+
+        $this->executableLinesGroupedByBranch[$line] = ++$this->nextBranch;
     }
 
     private function enterCase(Node\Stmt\Case_ $node): void

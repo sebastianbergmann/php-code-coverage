@@ -275,6 +275,34 @@ final class ExecutableLinesFindingVisitorTest extends TestCase
         $this->assertArrayNotHasKey(11, $branchOperatorLines);
     }
 
+    #[Ticket('https://github.com/sebastianbergmann/php-code-coverage/pull/1446')]
+    public function testFirstLineOfConditionOfIfStatementIsExecutableButNotBranchOperator(): void
+    {
+        $executableLinesFindingVisitor = $this->visit(
+            __DIR__ . '/../../../_files/source_if_condition_on_multiple_lines.php',
+        );
+
+        $executableLines     = $executableLinesFindingVisitor->executableLinesGroupedByBranch();
+        $branchOperatorLines = $executableLinesFindingVisitor->branchOperatorLines();
+
+        // The first line of the condition of an if or elseif statement only
+        // holds the isset or empty keyword (6, 21, 33), a variable that is
+        // the left operand of an operator on the next line (46), the object
+        // of a property fetch on the next line (58), or the whole condition
+        // (18)
+        foreach ([6, 18, 21, 33, 46, 58] as $line) {
+            $this->assertArrayHasKey($line, $executableLines);
+            $this->assertArrayNotHasKey($line, $branchOperatorLines);
+        }
+
+        // The condition is a function call: its lines form one branch and
+        // are marked as not executed when the driver does not report them
+        foreach ([70, 71, 72, 73] as $line) {
+            $this->assertLinesAreInSameBranch($executableLines, 70, $line);
+            $this->assertArrayHasKey($line, $branchOperatorLines);
+        }
+    }
+
     #[Ticket('https://github.com/sebastianbergmann/php-code-coverage/issues/1156')]
     public function testStatementsConsistingOfASideEffectFreeExpressionAreNotExecutable(): void
     {

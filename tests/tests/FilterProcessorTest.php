@@ -732,6 +732,153 @@ final class FilterProcessorTest extends TestCase
         );
     }
 
+    #[Ticket('https://github.com/sebastianbergmann/php-code-coverage/pull/1446')]
+    public function testApplyExecutableLinesFilterDoesNotMarkFirstLineOfConditionOfIfStatementThatWasNotReportedAsNotExecuted(): void
+    {
+        $file = self::realpath(__DIR__ . '/../_files/source_if_condition_on_multiple_lines.php');
+
+        // Line coverage as reported by Xdebug 3.6 after every function was
+        // called such that every condition that spans multiple lines was
+        // evaluated.
+        //
+        // PHP attributes the opcodes of these conditions to the lines of
+        // their operands. The first line of the condition (6, 21, 33, 46,
+        // and 58) carries no opcode and is not reported: it only holds the
+        // isset or empty keyword, or a variable that is the left operand of
+        // an operator, or the object of a property fetch, on the next line.
+        //
+        // The lines of the function call (70 to 73) share the status of the
+        // line that the opcodes of the call are attributed to (72).
+        $this->assertSame(
+            [
+                7  => 1,
+                10 => -1,
+                13 => 1,
+                18 => 1,
+                19 => -1,
+                22 => 1,
+                25 => 1,
+                28 => -1,
+                34 => 1,
+                35 => 1,
+                37 => 1,
+                40 => -1,
+                49 => 1,
+                52 => -1,
+                61 => 1,
+                64 => -1,
+                70 => 1,
+                71 => 1,
+                72 => 1,
+                73 => 1,
+                75 => 1,
+                78 => -1,
+            ],
+            $this->lineCoverageAfterExecutableLinesFilter(
+                $file,
+                [
+                    7  => 1,
+                    8  => 1,
+                    10 => -1,
+                    13 => 1,
+                    14 => -1,
+                    18 => 1,
+                    19 => -1,
+                    22 => 1,
+                    25 => 1,
+                    28 => -1,
+                    29 => -1,
+                    34 => 1,
+                    35 => 1,
+                    37 => 1,
+                    40 => -1,
+                    41 => -1,
+                    47 => 1,
+                    49 => 1,
+                    52 => -1,
+                    53 => -1,
+                    59 => 1,
+                    61 => 1,
+                    64 => -1,
+                    65 => -1,
+                    72 => 1,
+                    75 => 1,
+                    78 => -1,
+                    79 => -1,
+                ],
+            ),
+        );
+    }
+
+    #[Ticket('https://github.com/sebastianbergmann/php-code-coverage/pull/1446')]
+    public function testApplyExecutableLinesFilterKeepsLinesOfConditionOfIfStatementThatWereReportedAsNotExecuted(): void
+    {
+        $file = self::realpath(__DIR__ . '/../_files/source_if_condition_on_multiple_lines.php');
+
+        // Line coverage as reported by Xdebug 3.6 after only the second
+        // function was called, with an empty key: no condition that spans
+        // multiple lines was evaluated
+        $this->assertSame(
+            [
+                7  => -1,
+                10 => -1,
+                13 => -1,
+                18 => 1,
+                19 => 1,
+                22 => -1,
+                25 => -1,
+                28 => -1,
+                34 => -1,
+                35 => -1,
+                37 => -1,
+                40 => -1,
+                49 => -1,
+                52 => -1,
+                61 => -1,
+                64 => -1,
+                70 => -1,
+                71 => -1,
+                72 => -1,
+                73 => -1,
+                75 => -1,
+                78 => -1,
+            ],
+            $this->lineCoverageAfterExecutableLinesFilter(
+                $file,
+                [
+                    7  => -1,
+                    8  => -1,
+                    10 => -1,
+                    13 => -1,
+                    14 => -1,
+                    18 => 1,
+                    19 => 1,
+                    22 => -1,
+                    25 => -1,
+                    28 => -1,
+                    29 => -1,
+                    34 => -1,
+                    35 => -1,
+                    37 => -1,
+                    40 => -1,
+                    41 => -1,
+                    47 => -1,
+                    49 => -1,
+                    52 => -1,
+                    53 => -1,
+                    59 => -1,
+                    61 => -1,
+                    64 => -1,
+                    65 => -1,
+                    72 => -1,
+                    75 => -1,
+                    78 => -1,
+                    79 => -1,
+                ],
+            ),
+        );
+    }
+
     public function testApplyExecutableLinesFilterDoesNotMarkOperandOfBooleanAndThatIsEvaluatedByCompilerAsNotExecuted(): void
     {
         $file = self::realpath(__DIR__ . '/../_files/source_boolean_and_with_operand_without_variable.php');

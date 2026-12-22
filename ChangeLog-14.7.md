@@ -21,6 +21,7 @@ All notable changes are documented in this file using the [Keep a CHANGELOG](htt
 
 #### Serialization and Merging
 
+* The code coverage driver is no longer serialized when a `CodeCoverage` object is serialized, for instance by the child process of a test that is run in a separate process: a driver therefore does not have to be serializable. An object that was unserialized can be merged and reported, but a `CodeCoverageCannotBeCollectedException` is thrown when it is used to collect code coverage
 * Serialized code coverage data stores how a code coverage driver describes a branch in terms of the source code. Code coverage data that was serialized by an earlier version cannot be read: a `VersionMismatchException` is thrown
 
 ### Fixed

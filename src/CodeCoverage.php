@@ -16,6 +16,7 @@ use SebastianBergmann\CodeCoverage\Data\ProcessedCodeCoverageData;
 use SebastianBergmann\CodeCoverage\Data\RawCodeCoverageData;
 use SebastianBergmann\CodeCoverage\Driver\Driver;
 use SebastianBergmann\CodeCoverage\Driver\Granularity;
+use SebastianBergmann\CodeCoverage\Driver\UnserializedDriver;
 use SebastianBergmann\CodeCoverage\Node\Builder;
 use SebastianBergmann\CodeCoverage\Node\Directory;
 use SebastianBergmann\CodeCoverage\StaticAnalysis\CacheWarmer;
@@ -91,6 +92,59 @@ final class CodeCoverage
         $this->driver = $driver;
         $this->filter = $filter;
         $this->data   = new ProcessedCodeCoverageData($driver->collectsHitCounts());
+    }
+
+    /**
+     * The driver is replaced with what is known about it: a driver may hold
+     * what cannot be serialized, and an object that was unserialized is not used
+     * to collect code coverage but to merge or to report what was collected.
+     *
+     * The report and the map of the code coverage targets are left out because
+     * they are built again when they are needed.
+     *
+     * @return array{driver: UnserializedDriver, filter: Filter, cacheDirectory: ?non-empty-string, checkForUnintentionallyCoveredCode: bool, includeUncoveredFiles: bool, ignoreDeprecatedCode: bool, useAnnotationsForIgnoringCode: bool, collectDataNotFilteredUsingTargets: bool, dataNotFilteredUsingTargets: ?RawCodeCoverageData, parentClassesExcludedFromUnintentionallyCoveredCodeCheck: list<class-string>, currentId: ?non-empty-string, currentSize: ?TestSize, data: ProcessedCodeCoverageData, tests: array<non-empty-string, TestType>, executableLinesClassifier: ?ExecutableLinesClassifier}
+     */
+    public function __serialize(): array
+    {
+        return [
+            'driver'                                                   => UnserializedDriver::from($this->driver),
+            'filter'                                                   => $this->filter,
+            'cacheDirectory'                                           => $this->cacheDirectory,
+            'checkForUnintentionallyCoveredCode'                       => $this->checkForUnintentionallyCoveredCode,
+            'includeUncoveredFiles'                                    => $this->includeUncoveredFiles,
+            'ignoreDeprecatedCode'                                     => $this->ignoreDeprecatedCode,
+            'useAnnotationsForIgnoringCode'                            => $this->useAnnotationsForIgnoringCode,
+            'collectDataNotFilteredUsingTargets'                       => $this->collectDataNotFilteredUsingTargets,
+            'dataNotFilteredUsingTargets'                              => $this->dataNotFilteredUsingTargets,
+            'parentClassesExcludedFromUnintentionallyCoveredCodeCheck' => $this->parentClassesExcludedFromUnintentionallyCoveredCodeCheck,
+            'currentId'                                                => $this->currentId,
+            'currentSize'                                              => $this->currentSize,
+            'data'                                                     => $this->data,
+            'tests'                                                    => $this->tests,
+            'executableLinesClassifier'                                => $this->executableLinesClassifier,
+        ];
+    }
+
+    /**
+     * @param array{driver: UnserializedDriver, filter: Filter, cacheDirectory: ?non-empty-string, checkForUnintentionallyCoveredCode: bool, includeUncoveredFiles: bool, ignoreDeprecatedCode: bool, useAnnotationsForIgnoringCode: bool, collectDataNotFilteredUsingTargets: bool, dataNotFilteredUsingTargets: ?RawCodeCoverageData, parentClassesExcludedFromUnintentionallyCoveredCodeCheck: list<class-string>, currentId: ?non-empty-string, currentSize: ?TestSize, data: ProcessedCodeCoverageData, tests: array<non-empty-string, TestType>, executableLinesClassifier: ?ExecutableLinesClassifier} $data
+     */
+    public function __unserialize(array $data): void
+    {
+        $this->driver                                                   = $data['driver'];
+        $this->filter                                                   = $data['filter'];
+        $this->cacheDirectory                                           = $data['cacheDirectory'];
+        $this->checkForUnintentionallyCoveredCode                       = $data['checkForUnintentionallyCoveredCode'];
+        $this->includeUncoveredFiles                                    = $data['includeUncoveredFiles'];
+        $this->ignoreDeprecatedCode                                     = $data['ignoreDeprecatedCode'];
+        $this->useAnnotationsForIgnoringCode                            = $data['useAnnotationsForIgnoringCode'];
+        $this->collectDataNotFilteredUsingTargets                       = $data['collectDataNotFilteredUsingTargets'];
+        $this->dataNotFilteredUsingTargets                              = $data['dataNotFilteredUsingTargets'];
+        $this->parentClassesExcludedFromUnintentionallyCoveredCodeCheck = $data['parentClassesExcludedFromUnintentionallyCoveredCodeCheck'];
+        $this->currentId                                                = $data['currentId'];
+        $this->currentSize                                              = $data['currentSize'];
+        $this->data                                                     = $data['data'];
+        $this->tests                                                    = $data['tests'];
+        $this->executableLinesClassifier                                = $data['executableLinesClassifier'];
     }
 
     /**

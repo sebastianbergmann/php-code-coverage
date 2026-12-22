@@ -16,12 +16,15 @@ use function array_keys;
 use function escapeshellarg;
 use function json_decode;
 use function putenv;
+use function serialize;
 use function shell_exec;
 use function sprintf;
 use function sys_get_temp_dir;
 use function tempnam;
 use function uniqid;
 use function unlink;
+use function unserialize;
+use Closure;
 use CoveredParentClass;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -1177,6 +1180,47 @@ final class CodeCoverageTest extends TestCase
         );
     }
 
+    public function testCanBeSerializedWhenDriverCannotBeSerialized(): void
+    {
+        $filter = new Filter;
+        $filter->includeFile(TEST_FILES_PATH . 'BankAccount.php');
+
+        $coverage = new CodeCoverage($this->driverThatCannotBeSerialized(), $filter);
+        $coverage->start('test', TestSize::Small);
+        $coverage->stop();
+
+        $unserialized = $this->serializeAndUnserialize($coverage);
+
+        $this->assertSame($coverage->getTests(), $unserialized->getTests());
+        $this->assertSame($coverage->filter()->files(), $unserialized->filter()->files());
+        $this->assertSame($coverage->driverInformation(), $unserialized->driverInformation());
+        $this->assertNotSame([], $unserialized->getData(true)->lineCoverage());
+        $this->assertEquals($coverage->getData(), $unserialized->getData());
+        $this->assertSame($coverage->getReport()->numberOfExecutedLines(), $unserialized->getReport()->numberOfExecutedLines());
+    }
+
+    public function testCanBeMergedAfterItWasUnserialized(): void
+    {
+        $collected = new CodeCoverage($this->driverThatCannotBeSerialized(), new Filter);
+        $collected->start('test', TestSize::Small);
+        $collected->stop();
+
+        $coverage = new CodeCoverage($this->driverThatCannotBeSerialized(), new Filter);
+        $coverage->merge($this->serializeAndUnserialize($collected));
+
+        $this->assertSame($collected->getTests(), $coverage->getTests());
+        $this->assertEquals($collected->getData(true)->lineCoverage(), $coverage->getData(true)->lineCoverage());
+    }
+
+    public function testCannotCollectCodeCoverageAfterItWasUnserialized(): void
+    {
+        $coverage = $this->serializeAndUnserialize(new CodeCoverage($this->driverThatCannotBeSerialized(), new Filter));
+
+        $this->expectException(CodeCoverageCannotBeCollectedException::class);
+
+        $coverage->start('test');
+    }
+
     /**
      * The driver reports the lines of ClassWithTwoMethods::one(), which the test executed, but
      * not the lines of ClassWithTwoMethods::two(), like Xdebug 3.6 does when the class was
@@ -1429,6 +1473,59 @@ final class CodeCoverageTest extends TestCase
         $coverage->enableCheckForUnintentionallyCoveredCode();
 
         return $coverage;
+    }
+
+    private function driverThatCannotBeSerialized(): Driver
+    {
+        return new class extends Driver
+        {
+            private readonly Closure $collector;
+
+            public function __construct()
+            {
+                $this->collector = static fn (): array => [TEST_FILES_PATH . 'BankAccount.php' => [8 => 1]];
+
+                $this->setGranularity(Granularity::LineAndBranch);
+            }
+
+            public function name(): string
+            {
+                return 'Driver';
+            }
+
+            public function version(): string
+            {
+                return '1.0.0';
+            }
+
+            public function start(): void
+            {
+            }
+
+            public function stop(): RawCodeCoverageData
+            {
+                return RawCodeCoverageData::fromLineCoverage(($this->collector)());
+            }
+
+            public function linesDependOnCompilation(): bool
+            {
+                return false;
+            }
+
+            protected function canCollectBranchCoverage(): bool
+            {
+                return true;
+            }
+        };
+    }
+
+    private function serializeAndUnserialize(CodeCoverage $coverage): CodeCoverage
+    {
+        $unserialized = unserialize(serialize($coverage));
+
+        $this->assertInstanceOf(CodeCoverage::class, $unserialized);
+
+        return $unserialized;
     }
 
     /**

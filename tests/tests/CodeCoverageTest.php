@@ -1221,6 +1221,83 @@ final class CodeCoverageTest extends TestCase
         $coverage->start('test');
     }
 
+    public function testDataNotFilteredUsingFilterIsNotCollectedByDefault(): void
+    {
+        $coverage = $this->coverageForTestThatAlsoExecutesCodeThatIsNotInFilter(false);
+
+        $this->assertFalse($coverage->hasDataNotFilteredUsingFilter());
+
+        $this->expectException(DataNotFilteredUsingFilterNotCollectedException::class);
+
+        $coverage->dataNotFilteredUsingFilter();
+    }
+
+    public function testDataNotFilteredUsingFilterHasFilesThatAreNotInFilter(): void
+    {
+        $coverage = $this->coverageForTestThatAlsoExecutesCodeThatIsNotInFilter();
+
+        $this->assertSame(
+            [TEST_FILES_PATH . 'BankAccount.php'],
+            $this->filesExecutedByTest($coverage, 'A test'),
+        );
+
+        $this->assertSame(
+            [
+                TEST_FILES_PATH . 'BankAccount.php'  => [8 => 1],
+                TEST_FILES_PATH . 'CoveredClass.php' => [27 => 1],
+            ],
+            $coverage->dataNotFilteredUsingFilter()->lineCoverage(),
+        );
+    }
+
+    public function testDataNotFilteredUsingFilterIsCollectedForTestThatCoversNothing(): void
+    {
+        $coverage = $this->coverageForTestThatAlsoExecutesCodeThatIsNotInFilter(true, false);
+
+        $this->assertSame([], $this->filesExecutedByTest($coverage, 'A test'));
+
+        $this->assertSame(
+            [
+                TEST_FILES_PATH . 'BankAccount.php',
+                TEST_FILES_PATH . 'CoveredClass.php',
+            ],
+            array_keys($coverage->dataNotFilteredUsingFilter()->lineCoverage()),
+        );
+    }
+
+    public function testDataNotFilteredUsingFilterIsDiscardedWhenTheNextTestStarts(): void
+    {
+        $coverage = $this->coverageForTestThatAlsoExecutesCodeThatIsNotInFilter();
+
+        $this->assertTrue($coverage->hasDataNotFilteredUsingFilter());
+
+        $coverage->start('Another test');
+
+        $this->assertFalse($coverage->hasDataNotFilteredUsingFilter());
+    }
+
+    public function testDataNotFilteredUsingFilterIsDiscardedWhenCollectedDataIsCleared(): void
+    {
+        $coverage = $this->coverageForTestThatAlsoExecutesCodeThatIsNotInFilter();
+
+        $this->assertTrue($coverage->hasDataNotFilteredUsingFilter());
+
+        $coverage->clear();
+
+        $this->assertFalse($coverage->hasDataNotFilteredUsingFilter());
+    }
+
+    public function testCollectionOfDataNotFilteredUsingFilterCanBeDisabled(): void
+    {
+        $coverage = $this->coverageForTestThatAlsoExecutesCodeThatIsNotInFilter();
+
+        $this->assertTrue($coverage->hasDataNotFilteredUsingFilter());
+
+        $coverage->disableCollectionOfDataNotFilteredUsingFilter();
+
+        $this->assertFalse($coverage->hasDataNotFilteredUsingFilter());
+    }
+
     /**
      * The driver reports the lines of ClassWithTwoMethods::one(), which the test executed, but
      * not the lines of ClassWithTwoMethods::two(), like Xdebug 3.6 does when the class was
@@ -1543,6 +1620,37 @@ final class CodeCoverageTest extends TestCase
     private function coversBankAccount(): TargetCollection
     {
         return TargetCollection::fromArray([Target::forFile(TEST_FILES_PATH . 'BankAccount.php')]);
+    }
+
+    /**
+     * The test executes code in BankAccount, which is in the filter, and in
+     * CoveredClass, which is not.
+     */
+    private function coverageForTestThatAlsoExecutesCodeThatIsNotInFilter(bool $collectDataNotFilteredUsingFilter = true, bool $coversSomething = true): CodeCoverage
+    {
+        $bankAccount = TEST_FILES_PATH . 'BankAccount.php';
+
+        $driver = new FakeDriver(
+            RawCodeCoverageData::fromLineCoverage([
+                $bankAccount                         => [8 => 1],
+                TEST_FILES_PATH . 'CoveredClass.php' => [27 => 1],
+            ]),
+        );
+
+        $filter = new Filter;
+        $filter->includeFile($bankAccount);
+
+        $coverage = new CodeCoverage($driver, $filter);
+        $coverage->excludeUncoveredFiles();
+
+        if ($collectDataNotFilteredUsingFilter) {
+            $coverage->enableCollectionOfDataNotFilteredUsingFilter();
+        }
+
+        $coverage->start('A test');
+        $coverage->stop(true, null, $coversSomething ? null : false);
+
+        return $coverage;
     }
 
     private function requireDriver(): CodeCoverage

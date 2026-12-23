@@ -62,6 +62,13 @@ final class CodeCoverage
      * declares.
      */
     private ?RawCodeCoverageData $dataNotFilteredUsingTargets = null;
+    private bool $collectDataNotFilteredUsingFilter           = false;
+
+    /**
+     * The code coverage data for the test that was processed most recently, as
+     * it was before it was filtered using the code coverage filter.
+     */
+    private ?RawCodeCoverageData $dataNotFilteredUsingFilter = null;
 
     /**
      * @var list<class-string>
@@ -102,7 +109,7 @@ final class CodeCoverage
      * The report and the map of the code coverage targets are left out because
      * they are built again when they are needed.
      *
-     * @return array{driver: UnserializedDriver, filter: Filter, cacheDirectory: ?non-empty-string, checkForUnintentionallyCoveredCode: bool, includeUncoveredFiles: bool, ignoreDeprecatedCode: bool, useAnnotationsForIgnoringCode: bool, collectDataNotFilteredUsingTargets: bool, dataNotFilteredUsingTargets: ?RawCodeCoverageData, parentClassesExcludedFromUnintentionallyCoveredCodeCheck: list<class-string>, currentId: ?non-empty-string, currentSize: ?TestSize, data: ProcessedCodeCoverageData, tests: array<non-empty-string, TestType>, executableLinesClassifier: ?ExecutableLinesClassifier}
+     * @return array{driver: UnserializedDriver, filter: Filter, cacheDirectory: ?non-empty-string, checkForUnintentionallyCoveredCode: bool, includeUncoveredFiles: bool, ignoreDeprecatedCode: bool, useAnnotationsForIgnoringCode: bool, collectDataNotFilteredUsingTargets: bool, dataNotFilteredUsingTargets: ?RawCodeCoverageData, collectDataNotFilteredUsingFilter: bool, dataNotFilteredUsingFilter: ?RawCodeCoverageData, parentClassesExcludedFromUnintentionallyCoveredCodeCheck: list<class-string>, currentId: ?non-empty-string, currentSize: ?TestSize, data: ProcessedCodeCoverageData, tests: array<non-empty-string, TestType>, executableLinesClassifier: ?ExecutableLinesClassifier}
      */
     public function __serialize(): array
     {
@@ -116,6 +123,8 @@ final class CodeCoverage
             'useAnnotationsForIgnoringCode'                            => $this->useAnnotationsForIgnoringCode,
             'collectDataNotFilteredUsingTargets'                       => $this->collectDataNotFilteredUsingTargets,
             'dataNotFilteredUsingTargets'                              => $this->dataNotFilteredUsingTargets,
+            'collectDataNotFilteredUsingFilter'                        => $this->collectDataNotFilteredUsingFilter,
+            'dataNotFilteredUsingFilter'                               => $this->dataNotFilteredUsingFilter,
             'parentClassesExcludedFromUnintentionallyCoveredCodeCheck' => $this->parentClassesExcludedFromUnintentionallyCoveredCodeCheck,
             'currentId'                                                => $this->currentId,
             'currentSize'                                              => $this->currentSize,
@@ -126,7 +135,7 @@ final class CodeCoverage
     }
 
     /**
-     * @param array{driver: UnserializedDriver, filter: Filter, cacheDirectory: ?non-empty-string, checkForUnintentionallyCoveredCode: bool, includeUncoveredFiles: bool, ignoreDeprecatedCode: bool, useAnnotationsForIgnoringCode: bool, collectDataNotFilteredUsingTargets: bool, dataNotFilteredUsingTargets: ?RawCodeCoverageData, parentClassesExcludedFromUnintentionallyCoveredCodeCheck: list<class-string>, currentId: ?non-empty-string, currentSize: ?TestSize, data: ProcessedCodeCoverageData, tests: array<non-empty-string, TestType>, executableLinesClassifier: ?ExecutableLinesClassifier} $data
+     * @param array{driver: UnserializedDriver, filter: Filter, cacheDirectory: ?non-empty-string, checkForUnintentionallyCoveredCode: bool, includeUncoveredFiles: bool, ignoreDeprecatedCode: bool, useAnnotationsForIgnoringCode: bool, collectDataNotFilteredUsingTargets: bool, dataNotFilteredUsingTargets: ?RawCodeCoverageData, collectDataNotFilteredUsingFilter: bool, dataNotFilteredUsingFilter: ?RawCodeCoverageData, parentClassesExcludedFromUnintentionallyCoveredCodeCheck: list<class-string>, currentId: ?non-empty-string, currentSize: ?TestSize, data: ProcessedCodeCoverageData, tests: array<non-empty-string, TestType>, executableLinesClassifier: ?ExecutableLinesClassifier} $data
      */
     public function __unserialize(array $data): void
     {
@@ -139,6 +148,8 @@ final class CodeCoverage
         $this->useAnnotationsForIgnoringCode                            = $data['useAnnotationsForIgnoringCode'];
         $this->collectDataNotFilteredUsingTargets                       = $data['collectDataNotFilteredUsingTargets'];
         $this->dataNotFilteredUsingTargets                              = $data['dataNotFilteredUsingTargets'];
+        $this->collectDataNotFilteredUsingFilter                        = $data['collectDataNotFilteredUsingFilter'];
+        $this->dataNotFilteredUsingFilter                               = $data['dataNotFilteredUsingFilter'];
         $this->parentClassesExcludedFromUnintentionallyCoveredCodeCheck = $data['parentClassesExcludedFromUnintentionallyCoveredCodeCheck'];
         $this->currentId                                                = $data['currentId'];
         $this->currentSize                                              = $data['currentSize'];
@@ -170,6 +181,7 @@ final class CodeCoverage
         $this->tests                       = [];
         $this->cachedReport                = null;
         $this->dataNotFilteredUsingTargets = null;
+        $this->dataNotFilteredUsingFilter  = null;
     }
 
     /**
@@ -259,6 +271,7 @@ final class CodeCoverage
 
         $this->cachedReport                = null;
         $this->dataNotFilteredUsingTargets = null;
+        $this->dataNotFilteredUsingFilter  = null;
     }
 
     public function stop(bool $append = true, ?TestStatus $status = null, null|false|TargetCollection $covers = null, ?TargetCollection $uses = null, float $time = 0.0): RawCodeCoverageData
@@ -312,6 +325,15 @@ final class CodeCoverage
         }
 
         $this->cachedReport = null;
+
+        /*
+         * The data is kept before anything is removed from it: a consumer that
+         * asks what code a test depends on also needs the code that is not
+         * subject to code coverage analysis.
+         */
+        if ($this->collectDataNotFilteredUsingFilter) {
+            $this->dataNotFilteredUsingFilter = clone $rawData;
+        }
 
         $filterProcessor = new FilterProcessor;
 
@@ -506,6 +528,54 @@ final class CodeCoverage
         }
 
         return $this->dataNotFilteredUsingTargets;
+    }
+
+    /**
+     * Keeps the code coverage data for each test as it was before it was
+     * filtered using the code coverage filter.
+     *
+     * The data is kept for one test at a time, and is only meaningful until the
+     * next test is processed.
+     */
+    public function enableCollectionOfDataNotFilteredUsingFilter(): void
+    {
+        $this->collectDataNotFilteredUsingFilter = true;
+    }
+
+    public function disableCollectionOfDataNotFilteredUsingFilter(): void
+    {
+        $this->collectDataNotFilteredUsingFilter = false;
+        $this->dataNotFilteredUsingFilter        = null;
+    }
+
+    /**
+     * @phpstan-assert-if-true !null $this->dataNotFilteredUsingFilter
+     */
+    public function hasDataNotFilteredUsingFilter(): bool
+    {
+        return $this->dataNotFilteredUsingFilter !== null;
+    }
+
+    /**
+     * Returns the code coverage data for the test that was processed most
+     * recently, as it was before it was filtered using the code coverage
+     * filter.
+     *
+     * The data is what the driver reported: a driver that is configured to only
+     * collect data for the files in the code coverage filter does not report
+     * other files.
+     *
+     * @throws DataNotFilteredUsingFilterNotCollectedException
+     */
+    public function dataNotFilteredUsingFilter(): RawCodeCoverageData
+    {
+        if (!$this->hasDataNotFilteredUsingFilter()) {
+            throw new DataNotFilteredUsingFilterNotCollectedException(
+                'Code coverage data that is not filtered using the code coverage filter was not collected',
+            );
+        }
+
+        return $this->dataNotFilteredUsingFilter;
     }
 
     /**

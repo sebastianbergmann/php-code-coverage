@@ -10,12 +10,16 @@
 namespace SebastianBergmann\CodeCoverage\StaticAnalysis;
 
 use const DIRECTORY_SEPARATOR;
+use function bin2hex;
 use function file_get_contents;
 use function file_put_contents;
 use function hash;
 use function implode;
 use function is_file;
+use function random_bytes;
+use function rename;
 use function serialize;
+use function unlink;
 use function unserialize;
 use Generator;
 use SebastianBergmann\CodeCoverage\Util\Filesystem;
@@ -184,14 +188,23 @@ final class CachingSourceAnalyser implements SourceAnalyser
     }
 
     /**
+     * The result is written to a temporary file that is then renamed to the
+     * cache file, so that another process never reads a result that has only
+     * partly been written.
+     *
+     * Replacing the cache file can fail on Windows while another process reads
+     * it. This is not a problem, as the content of both files is the same.
+     *
      * @param non-empty-string $cacheFile
      */
     private function write(string $cacheFile, AnalysisResult $result): void
     {
-        file_put_contents(
-            $cacheFile,
-            serialize($result),
-        );
+        $temporaryFile = $cacheFile . '.' . bin2hex(random_bytes(8));
+
+        if (file_put_contents($temporaryFile, serialize($result)) === false ||
+            !@rename($temporaryFile, $cacheFile)) {
+            @unlink($temporaryFile);
+        }
     }
 
     /**

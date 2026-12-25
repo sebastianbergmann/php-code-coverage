@@ -25,6 +25,7 @@ use function xdebug_get_code_coverage;
 use function xdebug_info;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Medium;
+use PHPUnit\Framework\Attributes\TestWith;
 use SebastianBergmann\CodeCoverage\Filter;
 use SebastianBergmann\CodeCoverage\TestCase;
 
@@ -136,6 +137,40 @@ final class XdebugDriverTest extends TestCase
         );
     }
 
+    /**
+     * @param 'array'|'object' $iterable
+     */
+    #[TestWith(['array'])]
+    #[TestWith(['object'])]
+    public function testForeachLoopIsCoveredWhenItsBodyWasExecutedAndWhenItWasNot(string $iterable): void
+    {
+        $this->assertSame(
+            [
+                'foreachLoop'                                    => ['branches' => 0, 'edges' => 0, 'paths' => 0],
+                'foreachLoopThatIsAlwaysLeftInItsFirstIteration' => ['branches' => 0, 'edges' => 0, 'paths' => 0],
+                'nestedIfStatements'                             => ['branches' => 0, 'edges' => 1, 'paths' => 1],
+            ],
+            $this->collectCoverageForForeachLoops($iterable, 'iterate'),
+        );
+    }
+
+    /**
+     * @param 'array'|'object' $iterable
+     */
+    #[TestWith(['array'])]
+    #[TestWith(['object'])]
+    public function testForeachLoopIsNotCoveredWhenItsBodyWasNotExecuted(string $iterable): void
+    {
+        $this->assertSame(
+            [
+                'foreachLoop'                                    => ['branches' => 1, 'edges' => 1, 'paths' => 1],
+                'foreachLoopThatIsAlwaysLeftInItsFirstIteration' => ['branches' => 1, 'edges' => 1, 'paths' => 1],
+                'nestedIfStatements'                             => ['branches' => 0, 'edges' => 1, 'paths' => 1],
+            ],
+            $this->collectCoverageForForeachLoops($iterable, 'skip'),
+        );
+    }
+
     public function testIsLimitedToDirectoryOfFilesInFilterWhenNoOtherFileInItWasLoaded(): void
     {
         $data = $this->collectCoverageUsingFilter('nothing-is-loaded-before');
@@ -193,6 +228,25 @@ final class XdebugDriverTest extends TestCase
         );
     }
 
+    /**
+     * Processing branch and path coverage data is expensive: the data for files that
+     * are not in the filter is removed before it is processed.
+     */
+    #[TestWith([Granularity::LineAndBranch])]
+    #[TestWith([Granularity::LineBranchAndPath])]
+    public function testDoesNotReportFilesThatAreNotInFilterWhenBranchCoverageIsCollected(Granularity $granularity): void
+    {
+        $data = $this->collectCoverageUsingFilter('file-that-is-not-included-is-loaded-before', $granularity);
+
+        $this->assertSame(
+            [
+                'BankAccount.php',
+                'filter-directories/src/a.php',
+            ],
+            $data['reported'],
+        );
+    }
+
     private function driver(): XdebugDriver
     {
         return new XdebugDriver(new Filter);
@@ -228,20 +282,44 @@ final class XdebugDriverTest extends TestCase
     }
 
     /**
-     * @param 'file-that-is-not-included-is-loaded-before'|'nothing-is-loaded-before' $scenario
-     *
-     * @return array{reported: mixed, filtered: mixed}
+     * @param 'array'|'object' $iterable
+     * @param 'iterate'|'skip' $scenario
      */
-    private function collectCoverageUsingFilter(string $scenario): array
+    private function collectCoverageForForeachLoops(string $iterable, string $scenario): mixed
     {
         putenv('XDEBUG_MODE=coverage');
 
         $output = shell_exec(
             sprintf(
-                '%s -d xdebug.mode=coverage %s %s',
+                '%s -d xdebug.mode=coverage %s %s %s',
+                escapeshellarg(PHP_BINARY),
+                escapeshellarg(TEST_FILES_PATH . 'collect_coverage_for_foreach_loops_using_xdebug_driver.php'),
+                escapeshellarg($iterable),
+                escapeshellarg($scenario),
+            ),
+        );
+
+        $this->assertIsString($output);
+
+        return json_decode($output, true);
+    }
+
+    /**
+     * @param 'file-that-is-not-included-is-loaded-before'|'nothing-is-loaded-before' $scenario
+     *
+     * @return array{reported: mixed, filtered: mixed}
+     */
+    private function collectCoverageUsingFilter(string $scenario, Granularity $granularity = Granularity::Line): array
+    {
+        putenv('XDEBUG_MODE=coverage');
+
+        $output = shell_exec(
+            sprintf(
+                '%s -d xdebug.mode=coverage %s %s %s',
                 escapeshellarg(PHP_BINARY),
                 escapeshellarg(TEST_FILES_PATH . 'collect_coverage_using_xdebug_driver_and_filter.php'),
                 escapeshellarg($scenario),
+                escapeshellarg($granularity->name),
             ),
         );
 

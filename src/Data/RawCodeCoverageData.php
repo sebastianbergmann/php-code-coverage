@@ -69,6 +69,10 @@ use SebastianBergmann\CodeCoverage\StaticAnalysis\FileAnalyser;
  * fromXdebugWithBranchCoverage(), and fromLineAndBranchCoverage() normalize them, so
  * consumers do not have to.
  *
+ * Xdebug reports two ways not to execute the body of a foreach loop, one of which
+ * cannot be taken when an array is iterated; fromXdebugWithPathCoverage() and
+ * fromXdebugWithBranchCoverage() replace them with one (see ForeachLoopNormalizer).
+ *
  * The stripping of the trait method suffix that Xdebug appends to function keys
  * ("Foo->bar{trait-method:...}") happens in fromXdebugWithPathCoverage() and
  * fromXdebugWithBranchCoverage() and is not part of this contract: data passed to
@@ -140,7 +144,7 @@ final class RawCodeCoverageData
      */
     public static function fromXdebugWithPathCoverage(array $rawCoverage): self
     {
-        [$lineCoverage, $functionCoverage] = self::processXdebugPathAndBranchCoverage($rawCoverage);
+        [$lineCoverage, $functionCoverage] = self::processXdebugPathAndBranchCoverage($rawCoverage, true);
 
         return new self($lineCoverage, $functionCoverage);
     }
@@ -154,19 +158,7 @@ final class RawCodeCoverageData
      */
     public static function fromXdebugWithBranchCoverage(array $rawCoverage): self
     {
-        [$lineCoverage, $rawFunctionCoverage] = self::processXdebugPathAndBranchCoverage($rawCoverage);
-
-        $functionCoverage = [];
-
-        foreach ($rawFunctionCoverage as $file => $functions) {
-            $functionCoverage[$file] = [];
-
-            foreach ($functions as $functionKey => $functionData) {
-                $functionData['paths'] = [];
-
-                $functionCoverage[$file][$functionKey] = $functionData;
-            }
-        }
+        [$lineCoverage, $functionCoverage] = self::processXdebugPathAndBranchCoverage($rawCoverage, false);
 
         return new self($lineCoverage, $functionCoverage);
     }
@@ -552,10 +544,11 @@ final class RawCodeCoverageData
      *
      * @return array{CodeCoverageWithoutPathCoverageType, array<non-empty-string, FunctionsCoverageType>}
      */
-    private static function processXdebugPathAndBranchCoverage(array $rawCoverage): array
+    private static function processXdebugPathAndBranchCoverage(array $rawCoverage, bool $keepPaths): array
     {
-        $lineCoverage     = [];
-        $functionCoverage = [];
+        $lineCoverage          = [];
+        $functionCoverage      = [];
+        $foreachLoopNormalizer = new ForeachLoopNormalizer;
 
         foreach ($rawCoverage as $file => $fileCoverageData) {
             // Xdebug annotates the function name of traits, strip that off
@@ -579,9 +572,15 @@ final class RawCodeCoverageData
                         $branch['line_start'] = $branch['line_end'];
                         $branch['line_end']   = $lineStart;
 
-                        $fileCoverageData['functions'][$functionKey]['branches'][$branchId] = $branch;
+                        $functionData['branches'][$branchId] = $branch;
                     }
                 }
+
+                if (!$keepPaths) {
+                    $functionData['paths'] = [];
+                }
+
+                $fileCoverageData['functions'][$functionKey] = $foreachLoopNormalizer->normalize($functionData);
             }
 
             $lineCoverage[$file]     = $fileCoverageData['lines'];

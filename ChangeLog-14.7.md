@@ -2,6 +2,12 @@
 
 All notable changes are documented in this file using the [Keep a CHANGELOG](http://keepachangelog.com/) principles.
 
+## [14.7.2] - 2026-MM-DD
+
+### Fixed
+
+* Branch coverage and path coverage collected using Xdebug included an edge and paths for each `foreach` loop that cannot be taken when an array is iterated: a method with such a loop could not reach 100% path coverage and was always reported as partially covered in the JSONL report
+
 ## [14.7.1] - 2026-12-25
 
 ### Fixed
@@ -34,5 +40,6 @@ All notable changes are documented in this file using the [Keep a CHANGELOG](htt
 
 * [#1446](https://github.com/sebastianbergmann/php-code-coverage/pull/1446): First line of the condition of an `if` or `elseif` statement is reported as not covered when the condition spans multiple lines, PHP attributes no code to that line, and the executable lines are determined from the syntax
 
+[14.7.2]: https://github.com/sebastianbergmann/php-code-coverage/compare/14.7.1...main
 [14.7.1]: https://github.com/sebastianbergmann/php-code-coverage/compare/14.7.0...14.7.1
 [14.7.0]: https://github.com/sebastianbergmann/php-code-coverage/compare/14.6.4...14.7.0

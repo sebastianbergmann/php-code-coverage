@@ -14,6 +14,7 @@ use const XDEBUG_CC_DEAD_CODE;
 use const XDEBUG_CC_UNUSED;
 use const XDEBUG_FILTER_CODE_COVERAGE;
 use const XDEBUG_PATH_INCLUDE;
+use function array_keys;
 use function extension_loaded;
 use function get_included_files;
 use function in_array;
@@ -39,6 +40,8 @@ use SebastianBergmann\CodeCoverage\Filter;
  */
 final class XdebugDriver extends Driver
 {
+    private readonly Filter $filter;
+
     /**
      * @throws XdebugNotAvailableException
      * @throws XdebugNotEnabledException
@@ -47,6 +50,8 @@ final class XdebugDriver extends Driver
     public function __construct(Filter $filter)
     {
         $this->ensureXdebugIsAvailable();
+
+        $this->filter = $filter;
 
         if (!$filter->isEmpty()) {
             xdebug_set_filter(
@@ -80,7 +85,7 @@ final class XdebugDriver extends Driver
         if ($this->granularity() === Granularity::LineBranchAndPath) {
             $this->ensureWithPathCoverage($data);
 
-            return RawCodeCoverageData::fromXdebugWithPathCoverage($data);
+            return RawCodeCoverageData::fromXdebugWithPathCoverage($this->withoutExcludedFiles($data));
         }
 
         if ($this->granularity() === Granularity::LineAndBranch) {
@@ -88,7 +93,7 @@ final class XdebugDriver extends Driver
 
             // The path coverage information that Xdebug collects along with the
             // branch coverage information is discarded
-            return RawCodeCoverageData::fromXdebugWithBranchCoverage($data);
+            return RawCodeCoverageData::fromXdebugWithBranchCoverage($this->withoutExcludedFiles($data));
         }
 
         $this->ensureWithoutPathCoverage($data);
@@ -126,6 +131,31 @@ final class XdebugDriver extends Driver
     protected function canCollectPathCoverage(): bool
     {
         return true;
+    }
+
+    /**
+     * Xdebug also reports data for files that are not in the filter, for instance
+     * for files that were compiled before the filter was set. This data is removed
+     * when the filter is applied. Branch and path coverage data is removed here
+     * already because processing it for every test is expensive.
+     *
+     * @param XdebugCodeCoverageWithPathCoverageType $data
+     *
+     * @return XdebugCodeCoverageWithPathCoverageType
+     */
+    private function withoutExcludedFiles(array $data): array
+    {
+        if ($this->filter->isEmpty()) {
+            return $data;
+        }
+
+        foreach (array_keys($data) as $file) {
+            if ($this->filter->isExcluded($file)) {
+                unset($data[$file]);
+            }
+        }
+
+        return $data;
     }
 
     /**

@@ -18,6 +18,7 @@
  * collection of code coverage data for this library's own test suite.
  */
 
+use SebastianBergmann\CodeCoverage\Driver\Granularity;
 use SebastianBergmann\CodeCoverage\Driver\XdebugDriver;
 use SebastianBergmann\CodeCoverage\Filter;
 use SebastianBergmann\CodeCoverage\FilterProcessor;
@@ -34,6 +35,14 @@ if ($argv[1] === 'file-that-is-not-included-is-loaded-before') {
 }
 
 $driver = new XdebugDriver($filter);
+
+$driver->setGranularity(
+    match ($argv[2]) {
+        'Line'              => Granularity::Line,
+        'LineAndBranch'     => Granularity::LineAndBranch,
+        'LineBranchAndPath' => Granularity::LineBranchAndPath,
+    },
+);
 
 $driver->start();
 

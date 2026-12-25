@@ -9,6 +9,7 @@
  */
 namespace SebastianBergmann\CodeCoverage\Data;
 
+use function array_keys;
 use function ksort;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Small;
@@ -1484,6 +1485,48 @@ final class RawCodeCoverageDataTest extends TestCase
 
         $this->assertSame(11, $branch['line_start']);
         $this->assertSame(12, $branch['line_end']);
+    }
+
+    public function testEdgeAndPathThatCannotBeTakenWhenArrayIsIteratedAreRemoved(): void
+    {
+        $filename = '/some/path/SomeClass.php';
+
+        $branch = [
+            'line_start' => 11,
+            'line_end'   => 11,
+            'hit'        => 1,
+        ];
+
+        $rawDataFromDriver = [
+            $filename => [
+                'lines' => [
+                    11 => 1,
+                ],
+                'functions' => [
+                    'foo' => [
+                        'branches' => [
+                            0 => ['op_start' => 0, 'op_end' => 4, 'out' => [0 => 5, 1 => 9], 'out_hit' => [0 => 1, 1 => 0]] + $branch,
+                            5 => ['op_start' => 5, 'op_end' => 5, 'out' => [0 => 6, 1 => 9], 'out_hit' => [0 => 1, 1 => 1]] + $branch,
+                            6 => ['op_start' => 6, 'op_end' => 8, 'out' => [0 => 5], 'out_hit' => [0 => 1]] + $branch,
+                            9 => ['op_start' => 9, 'op_end' => 9, 'out' => [], 'out_hit' => []] + $branch,
+                        ],
+                        'paths' => [
+                            0 => ['path' => [0, 5, 6, 5, 9], 'hit' => 1],
+                            1 => ['path' => [0, 5, 9], 'hit' => 1],
+                            2 => ['path' => [0, 9], 'hit' => 0],
+                        ],
+                    ],
+                ],
+            ],
+        ];
+
+        $withPathCoverage   = RawCodeCoverageData::fromXdebugWithPathCoverage($rawDataFromDriver)->functionCoverage();
+        $withBranchCoverage = RawCodeCoverageData::fromXdebugWithBranchCoverage($rawDataFromDriver)->functionCoverage();
+
+        $this->assertSame([0 => 5], $withPathCoverage[$filename]['foo']['branches'][0]['out'] ?? null);
+        $this->assertSame([0, 1], array_keys($withPathCoverage[$filename]['foo']['paths'] ?? []));
+        $this->assertSame([0 => 5], $withBranchCoverage[$filename]['foo']['branches'][0]['out'] ?? null);
+        $this->assertSame([], $withBranchCoverage[$filename]['foo']['paths']);
     }
 
     public function testKeepFunctionCoverageDataOnlyForLinesWithUnknownFile(): void

@@ -627,6 +627,34 @@ final class EndToEndTest extends TestCase
         $this->assertStringNotContainsString('<img src=x', $class);
     }
 
+    public function testHtmlSpecialCharactersInFileNamesAreEncodedInLinksOnDashboard(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $this->markTestSkipped('The filesystem on Windows does not allow "<", ">" or \'"\' in file or directory names');
+        }
+
+        $source = TEST_FILES_PATH . 'tmp' . DIRECTORY_SEPARATOR . 'encoding-source';
+        $target = TEST_FILES_PATH . 'tmp' . DIRECTORY_SEPARATOR . 'encoding-report';
+        $file   = $source . DIRECTORY_SEPARATOR . 'x"><img src=x onerror=alert(1)>.php';
+
+        mkdir($source, 0o777, true);
+        file_put_contents($file, "<?php\nclass C\n{\n    public function m(\$a)\n    {\n        if (\$a) {\n            return 1;\n        }\n\n        return 2;\n    }\n}\n");
+
+        $analyser  = new FileAnalyser(new ParsingSourceAnalyser, false, false);
+        $processed = new ProcessedCodeCoverageData;
+
+        $processed->initializeUnseenData(RawCodeCoverageData::fromUncoveredFile($file, $analyser));
+
+        (new Facade)->process((new Builder($analyser))->build($processed, [], ''), $target);
+
+        $dashboard = file_get_contents($target . DIRECTORY_SEPARATOR . 'dashboard.html');
+
+        $this->assertNotFalse($dashboard);
+        // Bubble chart and CRAP table for classes as well as for methods
+        $this->assertSame(4, substr_count($dashboard, 'href="x&quot;&gt;&lt;img src=x onerror=alert(1)&gt;.php.html#'));
+        $this->assertStringNotContainsString('<img src=x', $dashboard);
+    }
+
     public function testNameOfFileOrDirectoryIsNotUsedAsSchemeOfLink(): void
     {
         if (DIRECTORY_SEPARATOR === '\\') {

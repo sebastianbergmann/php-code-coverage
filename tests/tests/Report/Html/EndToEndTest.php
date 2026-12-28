@@ -16,6 +16,7 @@ use function file_put_contents;
 use function iterator_count;
 use function mkdir;
 use function str_replace;
+use function substr_count;
 use FilesystemIterator;
 use RegexIterator;
 use SebastianBergmann\CodeCoverage\CodeCoverage;
@@ -120,6 +121,40 @@ final class EndToEndTest extends TestCase
         $this->assertStringContainsString('Group &lt;A &amp; B&gt;', $index);
         $this->assertStringNotContainsString('Resource <X & Y>.php', $index);
         $this->assertStringNotContainsString('Group <A & B>', $index);
+    }
+
+    public function testHtmlSpecialCharactersInFileNamesAreEncodedInLinksOnDashboard(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $this->markTestSkipped('The filesystem on Windows does not allow "<", ">" or \'"\' in file or directory names');
+        }
+
+        $source = TEST_FILES_PATH . 'tmp' . DIRECTORY_SEPARATOR . 'encoding-source';
+        $target = TEST_FILES_PATH . 'tmp' . DIRECTORY_SEPARATOR . 'encoding-report';
+        $file   = $source . DIRECTORY_SEPARATOR . 'x"><img src=x onerror=alert(1)>.php';
+
+        mkdir($source, 0o777, true);
+        file_put_contents($file, "<?php\nclass C\n{\n    public function m(\$a)\n    {\n        if (\$a) {\n            return 1;\n        }\n\n        return 2;\n    }\n}\n");
+
+        $processed = new ProcessedCodeCoverageData;
+
+        $processed->initializeUnseenData(
+            RawCodeCoverageData::fromUncoveredFile(
+                $file,
+                new FileAnalyser(new ParsingSourceAnalyser, false, false),
+            ),
+        );
+
+        $coverage = new CodeCoverage($this->createStub(Driver::class), new Filter);
+        $coverage->setData($processed);
+
+        (new Facade)->process($coverage, $target);
+
+        $dashboard = file_get_contents($target . DIRECTORY_SEPARATOR . 'dashboard.html');
+
+        // Least tested classes and methods as well as project risks for classes and methods
+        $this->assertSame(4, substr_count($dashboard, '<a href="x&quot;&gt;&lt;img src=x onerror=alert(1)&gt;.php.html#'));
+        $this->assertStringNotContainsString('<a href="x"', $dashboard);
     }
 
     private function assertFilesEquals(string $expectedFilesPath, string $actualFilesPath): void

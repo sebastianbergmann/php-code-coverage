@@ -240,7 +240,7 @@ final class Dashboard extends Renderer
         foreach ($leastTestedClasses as $className => $coverage) {
             $result['class'] .= sprintf(
                 '       <tr><td><a href="%s">%s</a></td><td class="text-right">%d%%</td></tr>' . "\n",
-                str_replace($baseLink, '', $classes[$className]->link),
+                $this->escapeHtml(str_replace($baseLink, '', $classes[$className]->link)),
                 $className,
                 $coverage,
             );
@@ -251,7 +251,7 @@ final class Dashboard extends Renderer
 
             $result['method'] .= sprintf(
                 '       <tr><td><a href="%s"><abbr title="%s">%s</abbr></a></td><td class="text-right">%d%%</td></tr>' . "\n",
-                str_replace($baseLink, '', $classes[$class]->methods[$method]->link),
+                $this->escapeHtml(str_replace($baseLink, '', $classes[$class]->methods[$method]->link)),
                 $methodName,
                 $method,
                 $coverage,
@@ -303,7 +303,7 @@ final class Dashboard extends Renderer
         foreach ($classRisks as $className => $class) {
             $result['class'] .= sprintf(
                 '       <tr><td><a href="%s">%s</a></td><td class="text-right">%.1f%%</td><td class="text-right">%d</td><td class="text-right">%d</td></tr>' . "\n",
-                str_replace($baseLink, '', $classes[$className]->link),
+                $this->escapeHtml(str_replace($baseLink, '', $classes[$className]->link)),
                 $className,
                 $class->coverage,
                 $class->ccn,
@@ -316,7 +316,7 @@ final class Dashboard extends Renderer
 
             $result['method'] .= sprintf(
                 '       <tr><td><a href="%s"><abbr title="%s">%s</abbr></a></td><td class="text-right">%.1f%%</td><td class="text-right">%d</td><td class="text-right">%d</td></tr>' . "\n",
-                str_replace($baseLink, '', $classes[$class]->methods[$method]->link),
+                $this->escapeHtml(str_replace($baseLink, '', $classes[$class]->methods[$method]->link)),
                 $methodName,
                 $method,
                 $methodVals->coverage,

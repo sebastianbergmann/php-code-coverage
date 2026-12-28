@@ -10,6 +10,7 @@
 namespace SebastianBergmann\CodeCoverage\Report;
 
 use const PHP_EOL;
+use function addcslashes;
 use function serialize;
 use SebastianBergmann\CodeCoverage\CodeCoverage;
 use SebastianBergmann\CodeCoverage\Util\Filesystem;
@@ -26,8 +27,9 @@ final class PHP
     {
         $coverage->clearCache();
 
-        $buffer = "<?php
-return \unserialize(<<<'END_OF_COVERAGE_SERIALIZATION'" . PHP_EOL . serialize($coverage) . PHP_EOL . 'END_OF_COVERAGE_SERIALIZATION' . PHP_EOL . ');';
+        // The serialized data contains strings such as the names of data sets that
+        // must not be able to end the string literal
+        $buffer = '<?php' . PHP_EOL . "return \unserialize('" . addcslashes(serialize($coverage), "\\'") . "');";
 
         if ($target !== null) {
             Filesystem::write($target, $buffer);

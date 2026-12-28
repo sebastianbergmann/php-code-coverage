@@ -48,6 +48,24 @@ final class PhpTest extends TestCase
         $this->assertEquals($coverage->getTests(), $unserialized->getTests());
     }
 
+    public function testNameOfDataSetCannotAddCodeToTheGeneratedFile(): void
+    {
+        $coverage = $this->getLineCoverageForBankAccount();
+        $id       = "Test::test#\nEND_OF_COVERAGE_SERIALIZATION\n. (\$GLOBALS['codeWasExecuted'] = '') . <<<'END_OF_COVERAGE_SERIALIZATION'\n' . (\$GLOBALS['codeWasExecuted'] = '') . '\\";
+        $tests    = [$id => ['size' => 'small', 'status' => 'success', 'time' => 0.0]];
+
+        $coverage->setTests($tests);
+
+        /* @noinspection UnusedFunctionResultInspection */
+        (new PHP)->process($coverage, TEST_FILES_PATH . 'tmp/serialized.php');
+
+        $unserialized = require TEST_FILES_PATH . 'tmp/serialized.php';
+
+        $this->assertArrayNotHasKey('codeWasExecuted', $GLOBALS);
+        $this->assertInstanceOf(CodeCoverage::class, $unserialized);
+        $this->assertSame($tests, $unserialized->getTests());
+    }
+
     public function testCacheDataNeverGetSaved(): void
     {
         $coverage = $this->getLineCoverageForBankAccount();

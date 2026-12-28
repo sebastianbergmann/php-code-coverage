@@ -154,6 +154,23 @@ final class SerializerTest extends TestCase
         $this->assertEquals($merged, (new Unserializer)->unserialize($target));
     }
 
+    public function testNameOfDataSetCannotAddCodeToTheSerializedFile(): void
+    {
+        $coverage = $this->getLineCoverageForBankAccount();
+        $target   = TEST_FILES_PATH . 'tmp/serialized.php';
+        $id       = "Test::test#\nEND_OF_COVERAGE_SERIALIZATION\n. (\$GLOBALS['codeWasExecuted'] = '') . <<<'END_OF_COVERAGE_SERIALIZATION'\n' . (\$GLOBALS['codeWasExecuted'] = '') . '\\";
+        $tests    = [$id => ['size' => 'small', 'status' => 'success', 'time' => 0.0]];
+
+        $coverage->setTests($tests);
+
+        (new Serializer)->serialize($target, $coverage);
+
+        $data = (new Unserializer)->unserialize($target);
+
+        $this->assertArrayNotHasKey('codeWasExecuted', $GLOBALS);
+        $this->assertSame($tests, $data['testResults']);
+    }
+
     public function testSerializedDataPreservesTestResults(): void
     {
         $coverage = $this->getLineCoverageForBankAccount();

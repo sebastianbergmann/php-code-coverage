@@ -10,6 +10,7 @@
 namespace SebastianBergmann\CodeCoverage\Serialization;
 
 use const PHP_EOL;
+use function addcslashes;
 use function preg_replace_callback;
 use function serialize;
 use DateTimeImmutable;
@@ -130,13 +131,12 @@ final readonly class Serializer
             // @codeCoverageIgnoreEnd
         }
 
+        // The serialized data contains strings such as the names of data sets that
+        // must not be able to end the string literal
         Filesystem::write(
             $target,
             '<?php // phpunit/php-code-coverage serialization format ' . self::SERIALIZATION_FORMAT . PHP_EOL .
-            "return \unserialize(<<<'END_OF_COVERAGE_SERIALIZATION'" . PHP_EOL .
-            $serializedData . PHP_EOL .
-            'END_OF_COVERAGE_SERIALIZATION' . PHP_EOL .
-            ');',
+            "return \unserialize('" . addcslashes($serializedData, "\\'") . "');",
         );
     }
 

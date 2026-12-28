@@ -249,11 +249,12 @@ abstract class AbstractNode implements Countable
         }
 
         $parentId = $this->parent->id();
+        $name     = str_replace(':', '_', $this->name);
 
         if ($parentId === 'index') {
-            $this->id = str_replace(':', '_', $this->name);
+            $this->id = $name;
         } else {
-            $this->id = $parentId . '/' . $this->name;
+            $this->id = $parentId . '/' . $name;
         }
     }
 

@@ -17,6 +17,7 @@ use function count;
 use function htmlspecialchars;
 use function sprintf;
 use function str_repeat;
+use function str_replace;
 use function substr_count;
 use SebastianBergmann\CodeCoverage\Node\AbstractNode;
 use SebastianBergmann\CodeCoverage\Node\Directory as DirectoryNode;
@@ -182,6 +183,16 @@ abstract class Renderer
                 'high_lower_bound' => (string) $this->thresholds->highLowerBound(),
             ],
         );
+    }
+
+    /**
+     * The name of the file that is generated for a file or directory does not contain
+     * colons, see AbstractNode::processId(). A link must use the same name, also because
+     * what comes before the first colon would otherwise be the scheme of the link.
+     */
+    protected function linkTarget(string $name): string
+    {
+        return $this->escapeHtml(str_replace(':', '_', $name));
     }
 
     protected function escapeHtml(string $value): string

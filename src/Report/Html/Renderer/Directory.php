@@ -118,20 +118,22 @@ final class Directory extends Renderer
     private function renderItem(Node $node): string
     {
         $name = $this->escapeHtml($node->name());
+        $link = $this->linkTarget($node->name());
 
         while ($node instanceof DirectoryNode && count($node->children()) === 1) {
             $node = $node->children()[0];
             $name .= '/' . $this->escapeHtml($node->name());
+            $link .= '/' . $this->linkTarget($node->name());
         }
 
         $data = $this->itemData($node);
 
         if ($node instanceof DirectoryNode) {
             $data['icon'] = '<span class="icon icon-directory" aria-hidden="true"></span>';
-            $data['name'] = sprintf('<a href="%s/index.html">%s</a>', $name, $name);
+            $data['name'] = sprintf('<a href="%s/index.html">%s</a>', $link, $name);
         } else {
             $data['icon'] = '<span class="icon icon-file" aria-hidden="true"></span>';
-            $data['name'] = sprintf('<a href="%s.html">%s</a>', $name, $name);
+            $data['name'] = sprintf('<a href="%s.html">%s</a>', $link, $name);
         }
 
         return $this->renderItemTemplate(

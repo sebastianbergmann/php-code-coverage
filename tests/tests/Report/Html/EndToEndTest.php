@@ -627,6 +627,56 @@ final class EndToEndTest extends TestCase
         $this->assertStringNotContainsString('<img src=x', $class);
     }
 
+    public function testNameOfFileOrDirectoryIsNotUsedAsSchemeOfLink(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $this->markTestSkipped('The filesystem on Windows does not allow ":" or "<" in file or directory names');
+        }
+
+        $source = TEST_FILES_PATH . 'tmp' . DIRECTORY_SEPARATOR . 'scheme-source';
+        $target = TEST_FILES_PATH . 'tmp' . DIRECTORY_SEPARATOR . 'scheme-report';
+        $nested = $source . DIRECTORY_SEPARATOR . 'javascript:alert(2)<!--';
+
+        $files = [
+            'A' => $source . DIRECTORY_SEPARATOR . 'javascript:alert(1)<!--.php',
+            'B' => $nested . DIRECTORY_SEPARATOR . 'javascript:alert(3)<!--.php',
+            'C' => $nested . DIRECTORY_SEPARATOR . 'javascript:alert(4)<!--.php',
+        ];
+
+        mkdir($nested, 0o777, true);
+
+        $analyser  = new FileAnalyser(new ParsingSourceAnalyser, false, false);
+        $processed = new ProcessedCodeCoverageData;
+
+        foreach ($files as $className => $file) {
+            file_put_contents($file, sprintf("<?php\nclass %s\n{\n    public function m(\$a)\n    {\n        if (\$a) {\n            return 1;\n        }\n\n        return 2;\n    }\n}\n", $className));
+
+            $processed->initializeUnseenData(RawCodeCoverageData::fromUncoveredFile($file, $analyser));
+        }
+
+        (new Facade)->process((new Builder($analyser))->build($processed, [], ''), $target);
+
+        $index       = file_get_contents($target . DIRECTORY_SEPARATOR . 'index.html');
+        $nestedIndex = file_get_contents($target . DIRECTORY_SEPARATOR . 'javascript_alert(2)<!--' . DIRECTORY_SEPARATOR . 'index.html');
+
+        $this->assertNotFalse($index);
+        $this->assertNotFalse($nestedIndex);
+        $this->assertStringContainsString('<a href="javascript_alert(1)&lt;!--.php.html">javascript:alert(1)&lt;!--.php</a>', $index);
+        $this->assertStringContainsString('<a href="javascript_alert(2)&lt;!--/index.html">javascript:alert(2)&lt;!--</a>', $index);
+        $this->assertStringContainsString('<a href="javascript_alert(3)&lt;!--.php.html">javascript:alert(3)&lt;!--.php</a>', $nestedIndex);
+        $this->assertFileExists($target . DIRECTORY_SEPARATOR . 'javascript_alert(1)<!--.php.html');
+        $this->assertFileExists($target . DIRECTORY_SEPARATOR . 'javascript_alert(2)<!--' . DIRECTORY_SEPARATOR . 'javascript_alert(3)<!--.php.html');
+
+        foreach ([$target, $target . DIRECTORY_SEPARATOR . 'javascript_alert(2)<!--'] as $directory) {
+            foreach (['index.html', 'dashboard.html'] as $page) {
+                $html = file_get_contents($directory . DIRECTORY_SEPARATOR . $page);
+
+                $this->assertNotFalse($html);
+                $this->assertStringNotContainsString('"javascript:', $html);
+            }
+        }
+    }
+
     public function testDirectoryThatOnlyContainsAnotherDirectoryOrASingleFileIsCollapsed(): void
     {
         $source = TEST_FILES_PATH . 'tmp' . DIRECTORY_SEPARATOR . 'collapsing-source';

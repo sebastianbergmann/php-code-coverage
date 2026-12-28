@@ -394,7 +394,7 @@ abstract class Renderer
                 '   </ul>' . "\n",
                 $pathToRoot,
                 $pathToRoot,
-                $classesTarget,
+                $this->escapeHtml($classesTarget),
             );
         }
 
@@ -404,7 +404,7 @@ abstract class Renderer
             '    <li><a href="%s_classes/index.html" aria-current="page">Classes</a></li>' . "\n" .
             '   </ul>' . "\n",
             $pathToRoot,
-            $filesTarget,
+            $this->escapeHtml($filesTarget),
             $pathToRoot,
         );
     }

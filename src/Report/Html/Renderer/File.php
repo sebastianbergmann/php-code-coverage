@@ -590,7 +590,7 @@ final class File extends Renderer
         foreach ($tabs as $view => $tab) {
             $html .= sprintf(
                 '    <li><a href="%s"%s>%s</a></li>' . "\n",
-                $tab['href'],
+                $this->escapeHtml($tab['href']),
                 $view === $activeView ? ' aria-current="page"' : '',
                 $tab['label'],
             );

@@ -42,7 +42,10 @@ use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use RegexIterator;
 use SebastianBergmann\CodeCoverage\CodeCoverage;
+use SebastianBergmann\CodeCoverage\Data\ProcessedBranchCoverageData;
 use SebastianBergmann\CodeCoverage\Data\ProcessedCodeCoverageData;
+use SebastianBergmann\CodeCoverage\Data\ProcessedFunctionCoverageData;
+use SebastianBergmann\CodeCoverage\Data\ProcessedPathCoverageData;
 use SebastianBergmann\CodeCoverage\Data\RawCodeCoverageData;
 use SebastianBergmann\CodeCoverage\Driver\Driver;
 use SebastianBergmann\CodeCoverage\FakeDriver;
@@ -572,6 +575,56 @@ final class EndToEndTest extends TestCase
         $this->assertStringContainsString('Group &lt;A &amp; B&gt;', $index);
         $this->assertStringNotContainsString('Resource <X & Y>.php', $index);
         $this->assertStringNotContainsString('Group <A & B>', $index);
+    }
+
+    public function testHtmlSpecialCharactersInFileNamesAreEncodedInLinksBetweenViews(): void
+    {
+        if (DIRECTORY_SEPARATOR === '\\') {
+            $this->markTestSkipped('The filesystem on Windows does not allow "<", ">" or \'"\' in file or directory names');
+        }
+
+        $source = TEST_FILES_PATH . 'tmp' . DIRECTORY_SEPARATOR . 'encoding-source';
+        $target = TEST_FILES_PATH . 'tmp' . DIRECTORY_SEPARATOR . 'encoding-report';
+        $file   = $source . DIRECTORY_SEPARATOR . 'x"><img src=x onerror=alert(1)>.php';
+
+        mkdir($source, 0o777, true);
+        file_put_contents($file, "<?php\nclass C\n{\n    public function m()\n    {\n        return 1;\n    }\n}\n");
+
+        $analyser  = new FileAnalyser(new ParsingSourceAnalyser, false, false);
+        $processed = new ProcessedCodeCoverageData;
+
+        $processed->initializeUnseenData(RawCodeCoverageData::fromUncoveredFile($file, $analyser));
+
+        $processed->setFunctionCoverage(
+            [
+                $file => [
+                    'C->m' => new ProcessedFunctionCoverageData(
+                        [0 => new ProcessedBranchCoverageData(0, 1, 6, 6, [], [], [])],
+                        [0 => new ProcessedPathCoverageData([0 => 0], [])],
+                    ),
+                ],
+            ],
+        );
+
+        (new Facade)->process((new Builder($analyser))->build($processed, [], ''), $target);
+
+        $name = 'x&quot;&gt;&lt;img src=x onerror=alert(1)&gt;.php';
+
+        foreach (['.html', '_branch.html', '_path.html'] as $suffix) {
+            $view = file_get_contents($target . DIRECTORY_SEPARATOR . 'x"><img src=x onerror=alert(1)>.php' . $suffix);
+
+            $this->assertNotFalse($view);
+            $this->assertStringContainsString('<a href="' . $name . '.html"', $view);
+            $this->assertStringContainsString('<a href="' . $name . '_branch.html"', $view);
+            $this->assertStringContainsString('<a href="' . $name . '_path.html"', $view);
+            $this->assertStringNotContainsString('<img src=x', $view);
+        }
+
+        $class = file_get_contents($target . DIRECTORY_SEPARATOR . '_classes' . DIRECTORY_SEPARATOR . 'C.html');
+
+        $this->assertNotFalse($class);
+        $this->assertStringContainsString('<a href="../' . $name . '.html">Files</a>', $class);
+        $this->assertStringNotContainsString('<img src=x', $class);
     }
 
     public function testDirectoryThatOnlyContainsAnotherDirectoryOrASingleFileIsCollapsed(): void

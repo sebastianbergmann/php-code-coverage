@@ -7,6 +7,7 @@ All notable changes are documented in this file using the [Keep a CHANGELOG](htt
 ### Fixed
 
 * When the name of a data set contains a line that begins with `END_OF_COVERAGE_SERIALIZATION`, the file that code coverage data is serialized to cannot be loaded or code that is contained in the name is executed when the file is loaded
+* When the name of a source file contains a character that has a special meaning in HTML, such as `"`, links between the pages for this file in the HTML report do not work or JavaScript code that is contained in the name is executed when such a page is opened
 
 ## [14.7.2] - 2026-12-25
 

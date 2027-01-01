@@ -178,11 +178,19 @@ final readonly class Text
             $numFilesWithoutBranchCoverageData = $report->numberOfFilesWithoutBranchCoverageData();
 
             if ($numFilesWithoutBranchCoverageData > 0) {
+                $filesWere = 'files were';
+                $them      = 'them';
+
+                if ($numFilesWithoutBranchCoverageData === 1) {
+                    $filesWere = 'file was';
+                    $them      = 'it';
+                }
+
                 $output .= sprintf(
                     '  * %d %s not loaded during test execution and no branch/path data is available for %s' . PHP_EOL,
                     $numFilesWithoutBranchCoverageData,
-                    $numFilesWithoutBranchCoverageData === 1 ? 'file was' : 'files were',
-                    $numFilesWithoutBranchCoverageData === 1 ? 'it' : 'them',
+                    $filesWere,
+                    $them,
                 );
             }
         }

@@ -429,7 +429,11 @@ final class File extends AbstractNode
 
     public function numberOfFilesWithoutBranchCoverageData(): int
     {
-        return $this->hasBranchCoverageData ? 0 : 1;
+        if ($this->hasBranchCoverageData) {
+            return 0;
+        }
+
+        return 1;
     }
 
     public function numberOfClasses(): int

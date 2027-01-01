@@ -296,7 +296,12 @@ abstract class Renderer
 
     protected function setCommonTemplateVariables(Template $template, AbstractNode $node): void
     {
-        $pathToRoot = $this->pathToRoot($node);
+        $pathToRoot   = $this->pathToRoot($node);
+        $viewSwitcher = '';
+
+        if ($this->views->classView()) {
+            $viewSwitcher = $this->viewSwitcher($pathToRoot, 'files', 'index.html', $this->classViewTarget($node));
+        }
 
         $template->setVar(
             [
@@ -309,7 +314,7 @@ abstract class Renderer
                 'runtime'          => $this->runtimeString(),
                 'generator'        => $this->generator,
                 'test_size_filter' => $this->testSizeFilter(),
-                'view_switcher'    => $this->views->classView() ? $this->viewSwitcher($pathToRoot, 'files', 'index.html', $this->classViewTarget($node)) : '',
+                'view_switcher'    => $viewSwitcher,
             ],
         );
     }
@@ -514,13 +519,19 @@ abstract class Renderer
      */
     protected function lineCoverageLegend(bool $collectsHitCounts): string
     {
+        $numberNextToLine = 'tests that cover the line';
+
+        if ($collectsHitCounts) {
+            $numberNextToLine = 'how often the line was executed';
+        }
+
         return '   <ul class="legend">' . "\n" .
             '    <li class="covered-by-small-tests">Covered by small (and larger) tests</li>' . "\n" .
             '    <li class="covered-by-medium-tests">Covered by medium (and large) tests</li>' . "\n" .
             '    <li class="covered-by-large-tests">Covered by large tests (and tests of unknown size)</li>' . "\n" .
             '    <li class="not-covered">Not covered</li>' . "\n" .
             '    <li class="not-coverable">Not coverable</li>' . "\n" .
-            '    <li class="note">Number next to a line: ' . ($collectsHitCounts ? 'how often the line was executed' : 'tests that cover the line') . '</li>' . "\n" .
+            '    <li class="note">Number next to a line: ' . $numberNextToLine . '</li>' . "\n" .
             '   </ul>' . "\n";
     }
 
@@ -588,24 +599,19 @@ abstract class Renderer
 
     protected function coverageDataJsonForClassNode(ClassNode $node): string
     {
-        $numMethods = $node->numberOfMethods();
-        $numClasses = $numMethods > 0 ? 1 : 0;
-
         $data = [
             'linesTotal'   => $node->numberOfExecutableLines(),
             'linesAll'     => $node->numberOfExecutedLines(),
-            'methodsTotal' => $numMethods,
+            'methodsTotal' => $node->numberOfMethods(),
             'methodsAll'   => $node->numberOfTestedMethods(),
-            'classesTotal' => $numClasses,
-            'classesAll'   => ($numClasses === 1 && $node->numberOfTestedMethods() === $numMethods) ? 1 : 0,
+            'classesTotal' => $node->numberOfClasses(),
+            'classesAll'   => $node->numberOfTestedClasses(),
         ];
 
         foreach (self::TEST_SIZE_JSON_KEY_SUFFIXES as $combination => $suffix) {
-            $numTestedMethodsByTestSize = $node->numberOfTestedMethodsByTestSize($combination);
-
             $data['lines' . $suffix]   = $node->numberOfExecutedLinesByTestSize($combination);
-            $data['methods' . $suffix] = $numTestedMethodsByTestSize;
-            $data['classes' . $suffix] = ($numClasses === 1 && $numTestedMethodsByTestSize === $numMethods) ? 1 : 0;
+            $data['methods' . $suffix] = $node->numberOfTestedMethodsByTestSize($combination);
+            $data['classes' . $suffix] = $node->numberOfTestedClassesByTestSize($combination);
         }
 
         return $this->buildCoverageDataJson($data);
@@ -703,12 +709,18 @@ abstract class Renderer
 
     protected function renderLine(Template $template, int $lineNumber, string $lineContent, string $class, string $popover, string $anchorPrefix = '', string $coverageCount = ''): string
     {
+        $classAttribute = '';
+
+        if ($class !== '') {
+            $classAttribute = ' class="' . $class . '"';
+        }
+
         return sprintf(
             $this->lineFormat(),
             $anchorPrefix . $lineNumber,
             $lineNumber,
             $lineContent,
-            $class === '' ? '' : ' class="' . $class . '"',
+            $classAttribute,
             $popover,
             $coverageCount,
         );

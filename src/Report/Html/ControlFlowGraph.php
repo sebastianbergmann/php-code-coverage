@@ -106,15 +106,23 @@ final class ControlFlowGraph
                 }
             }
 
-            $label = $branch->line_start === $branch->line_end
-                ? sprintf('L%d', $branch->line_start)
-                : sprintf('L%d-L%d', $branch->line_start, $branch->line_end);
+            $label = sprintf('L%d', $branch->line_start);
+
+            if ($branch->line_start !== $branch->line_end) {
+                $label .= sprintf('-L%d', $branch->line_end);
+            }
+
+            $class = 'uncovered';
+
+            if ($branch->hit !== []) {
+                $class = 'covered';
+            }
 
             $dot .= sprintf(
                 '  b%d [label="%s", class="%s"];' . "\n",
                 $branchId,
                 $label,
-                $branch->hit !== [] ? 'covered' : 'uncovered',
+                $class,
             );
         }
 
@@ -130,9 +138,13 @@ final class ControlFlowGraph
 
         foreach ($methodData->branches as $branchId => $branch) {
             foreach ($branch->out as $edgeIndex => $destBranchId) {
-                $destNode = $destBranchId === Driver::BRANCH_EXIT
-                    ? 'exit'
-                    : sprintf('b%d', $destBranchId);
+                $destNode = sprintf('b%d', $destBranchId);
+                $edgeKey  = $branchId . '-' . $destBranchId;
+
+                if ($destBranchId === Driver::BRANCH_EXIT) {
+                    $destNode = 'exit';
+                    $edgeKey  = $branchId . '-exit';
+                }
 
                 $edgeHit = isset($branch->out_hit[$edgeIndex]) && $branch->out_hit[$edgeIndex] > 0;
 
@@ -142,11 +154,11 @@ final class ControlFlowGraph
                     $edgeHit = $branch->hit !== [];
                 }
 
-                $edgeKey = $destBranchId === Driver::BRANCH_EXIT
-                    ? $branchId . '-exit'
-                    : $branchId . '-' . $destBranchId;
+                $classes = ['uncovered'];
 
-                $classes = [$edgeHit ? 'covered' : 'uncovered'];
+                if ($edgeHit) {
+                    $classes = ['covered'];
+                }
 
                 if (isset($edgePathClasses[$edgeKey])) {
                     $classes = [...$classes, ...$edgePathClasses[$edgeKey]];
@@ -314,10 +326,18 @@ final class ControlFlowGraph
 
     private function startDot(): bool
     {
+        $nullDevice = '/dev/null';
+
+        if (PHP_OS_FAMILY === 'Windows') {
+            // @codeCoverageIgnoreStart
+            $nullDevice = 'NUL';
+            // @codeCoverageIgnoreEnd
+        }
+
         $descriptorSpec = [
             0 => ['pipe', 'r'],
             1 => ['pipe', 'w'],
-            2 => ['file', PHP_OS_FAMILY === 'Windows' ? 'NUL' : '/dev/null', 'w'],
+            2 => ['file', $nullDevice, 'w'],
         ];
 
         $process = @proc_open($this->dotBinary . ' -Tsvg', $descriptorSpec, $pipes);

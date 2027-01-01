@@ -59,7 +59,11 @@ enum ExecutableLinesClassifier: string
      */
     public static function compilationMatchesBytecodeAnalysis(): bool
     {
-        $status = function_exists('opcache_get_status') ? @opcache_get_status(false) : false;
+        $status = false;
+
+        if (function_exists('opcache_get_status')) {
+            $status = @opcache_get_status(false);
+        }
 
         return self::isCompiledLikeBytecodeAnalysis(
             is_array($status) && ($status['opcache_enabled'] ?? false) === true,

@@ -67,8 +67,13 @@ final class Class_ extends Renderer
 
     protected function setCommonTemplateVariablesForClass(Template $template, ClassNode $node): void
     {
-        $nsNode     = $node->parent();
-        $pathToRoot = $this->pathToRootForClass($node);
+        $nsNode       = $node->parent();
+        $pathToRoot   = $this->pathToRootForClass($node);
+        $viewSwitcher = '';
+
+        if ($this->views->fileView()) {
+            $viewSwitcher = $this->viewSwitcher($pathToRoot, 'classes', $node->fileNode()->id() . '.html');
+        }
 
         $template->setVar(
             [
@@ -81,7 +86,7 @@ final class Class_ extends Renderer
                 'runtime'          => $this->runtimeString(),
                 'generator'        => $this->generator,
                 'test_size_filter' => $this->testSizeFilter(),
-                'view_switcher'    => $this->views->fileView() ? $this->viewSwitcher($pathToRoot, 'classes', $node->fileNode()->id() . '.html') : '',
+                'view_switcher'    => $viewSwitcher,
             ],
         );
     }
@@ -120,8 +125,8 @@ final class Class_ extends Renderer
     {
         return [
             'name'                            => '',
-            'numClasses'                      => $node->numberOfMethods() > 0 ? 1 : 0,
-            'numTestedClasses'                => ($node->numberOfMethods() > 0 && $node->numberOfTestedMethods() === $node->numberOfMethods()) ? 1 : 0,
+            'numClasses'                      => $node->numberOfClasses(),
+            'numTestedClasses'                => $node->numberOfTestedClasses(),
             'numMethods'                      => $node->numberOfMethods(),
             'numTestedMethods'                => $node->numberOfTestedMethods(),
             'linesExecutedPercent'            => $node->percentageOfExecutedLines()->asFloat(),
@@ -335,7 +340,11 @@ final class Class_ extends Renderer
             $coverageCount  = '';
 
             if (array_key_exists($i, $coverageData)) {
-                $numTests = ($coverageData[$i] !== null ? count($coverageData[$i]) : 0);
+                $numTests = 0;
+
+                if ($coverageData[$i] !== null) {
+                    $numTests = count($coverageData[$i]);
+                }
 
                 if ($coverageData[$i] === null) {
                     $trClass = 'warning';

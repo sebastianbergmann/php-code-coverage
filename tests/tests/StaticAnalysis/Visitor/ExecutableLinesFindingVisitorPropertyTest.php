@@ -407,7 +407,11 @@ final class ExecutableLinesFindingVisitorPropertyTest extends TestCase
             $messages[] = "[{$label}] {$message}\n--- source ---\n{$source}--------------";
         }
 
-        $extra = count($violations) > 5 ? "\n(... and " . (count($violations) - 5) . ' more)' : '';
+        $extra = '';
+
+        if (count($violations) > 5) {
+            $extra = "\n(... and " . (count($violations) - 5) . ' more)';
+        }
 
         $this->fail(implode("\n\n", $messages) . $extra);
     }

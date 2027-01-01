@@ -9,6 +9,7 @@
  */
 namespace SebastianBergmann\CodeCoverage\Report\Xml;
 
+use function var_export;
 use DateTimeImmutable;
 use SebastianBergmann\Environment\Runtime;
 use XMLWriter;
@@ -34,7 +35,7 @@ final readonly class BuildInformation
         $xmlWriter->writeAttribute('time', $buildDate->format('D M j G:i:s T Y'));
         $xmlWriter->writeAttribute('phpunit', $phpUnitVersion);
         $xmlWriter->writeAttribute('coverage', $coverageVersion);
-        $xmlWriter->writeAttribute('branchCoverage', $branchCoverage ? 'true' : 'false');
+        $xmlWriter->writeAttribute('branchCoverage', var_export($branchCoverage, true));
 
         $xmlWriter->startElement('runtime');
         $xmlWriter->writeAttribute('name', $runtime->getName());

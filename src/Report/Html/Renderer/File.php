@@ -598,10 +598,16 @@ final class File extends Renderer
         $html = '   <ul class="tabs">' . "\n";
 
         foreach ($tabs as $view => $tab) {
+            $ariaCurrent = '';
+
+            if ($view === $activeView) {
+                $ariaCurrent = ' aria-current="page"';
+            }
+
             $html .= sprintf(
                 '    <li><a href="%s"%s>%s</a></li>' . "\n",
                 $this->linkTarget($tab['href']),
-                $view === $activeView ? ' aria-current="page"' : '',
+                $ariaCurrent,
                 $tab['label'],
             );
         }
@@ -891,18 +897,17 @@ final class File extends Renderer
                 }
             }
 
-            $badge = sprintf(
-                ' <span class="badge %s">%d/%d</span>',
-                $hitBranchCount === $branchCount ? 'success' : ($hitBranchCount === 0 ? 'danger' : 'warning'),
-                $hitBranchCount,
-                $branchCount,
-            );
+            $badge          = $this->renderBadge($hitBranchCount, $branchCount);
+            $descriptions   = $this->branchDescriptions($methodData, $source);
+            $outcomeHeading = '';
 
-            $descriptions = $this->branchDescriptions($methodData, $source);
+            if ($descriptions !== []) {
+                $outcomeHeading = '<th>Outcome</th>';
+            }
 
             $branches .= '   <h3 class="structure-heading"><a name="' . htmlspecialchars($methodName, self::HTML_SPECIAL_CHARS_FLAGS) . '">' . $this->abbreviateMethodName($methodName) . '</a>' . $badge . '</h3>' . "\n";
             $branches .= '   <table class="structure-table">' . "\n";
-            $branches .= '    <thead><tr><th>#</th><th>Lines</th>' . ($descriptions !== [] ? '<th>Outcome</th>' : '') . '<th>Status</th><th>Leads to</th><th>Tests</th></tr></thead>' . "\n";
+            $branches .= '    <thead><tr><th>#</th><th>Lines</th>' . $outcomeHeading . '<th>Status</th><th>Leads to</th><th>Tests</th></tr></thead>' . "\n";
             $branches .= '    <tbody>' . "\n";
 
             $branchIndex   = 1;
@@ -912,9 +917,11 @@ final class File extends Renderer
             foreach ($methodData->branches as $branchId => $branch) {
                 $lineStart  = $branch->line_start;
                 $lineEnd    = $branch->line_end;
-                $linesLabel = $lineStart === $lineEnd
-                    ? sprintf('<a href="#%d">L%d</a>', $lineStart, $lineStart)
-                    : sprintf('<a href="#%d">L%d</a>&ndash;<a href="#%d">L%d</a>', $lineStart, $lineStart, $lineEnd, $lineEnd);
+                $linesLabel = sprintf('<a href="#%d">L%d</a>', $lineStart, $lineStart);
+
+                if ($lineStart !== $lineEnd) {
+                    $linesLabel .= sprintf('&ndash;<a href="#%d">L%d</a>', $lineEnd, $lineEnd);
+                }
 
                 $numTests = count($branch->hit);
 
@@ -940,7 +947,11 @@ final class File extends Renderer
 
                     $popoverContent .= '&lt;/ul&gt;';
 
-                    $label = $numTests === 1 ? '1 test' : $numTests . ' tests';
+                    $label = $numTests . ' test';
+
+                    if ($numTests > 1) {
+                        $label .= 's';
+                    }
 
                     $testsLabel = sprintf(
                         '<button type="button" class="popin"%s>%s</button>',
@@ -1124,12 +1135,7 @@ final class File extends Renderer
         }
 
         if ($total > self::MAX_RENDERED_OUTCOME_MARKERS) {
-            $groups = sprintf(
-                '<span class="branch-markers %s" aria-hidden="true">%d/%d</span>',
-                $taken === $total ? 'branch-hit' : 'branch-miss',
-                $taken,
-                $total,
-            );
+            $groups = $this->renderOutcomeCount($taken, $total);
         }
 
         return $groups . sprintf(
@@ -1160,9 +1166,11 @@ final class File extends Renderer
             foreach ($decision['outcomes'] as $outcome) {
                 $label = htmlspecialchars($outcome['label'], self::HTML_SPECIAL_CHARS_FLAGS);
 
-                $html .= $outcome['taken']
-                    ? '<li><span class="branch-hit" aria-hidden="true">&bull;</span> ' . $label . ': taken</li>'
-                    : '<li><span class="branch-miss" aria-hidden="true">&#9702;</span> ' . $label . ': not taken</li>';
+                if ($outcome['taken']) {
+                    $html .= '<li><span class="branch-hit" aria-hidden="true">&bull;</span> ' . $label . ': taken</li>';
+                } else {
+                    $html .= '<li><span class="branch-miss" aria-hidden="true">&#9702;</span> ' . $label . ': not taken</li>';
+                }
             }
 
             $html .= '</ul>';
@@ -1173,6 +1181,26 @@ final class File extends Renderer
         }
 
         return $html;
+    }
+
+    /**
+     * What is shown instead of the markers for the outcomes of the decisions on
+     * a line when there are too many of them.
+     */
+    private function renderOutcomeCount(int $taken, int $total): string
+    {
+        $class = 'branch-miss';
+
+        if ($taken === $total) {
+            $class = 'branch-hit';
+        }
+
+        return sprintf(
+            '<span class="branch-markers %s" aria-hidden="true">%d/%d</span>',
+            $class,
+            $taken,
+            $total,
+        );
     }
 
     /**
@@ -1235,7 +1263,11 @@ final class File extends Renderer
             $state = 'unknown';
 
             if (isset($branch->out_hit[$edge])) {
-                $state = $branch->out_hit[$edge] > 0 ? 'hit' : 'miss';
+                $state = 'miss';
+
+                if ($branch->out_hit[$edge] > 0) {
+                    $state = 'hit';
+                }
             }
 
             if (isset($edges[$targetId]) && $state !== 'hit' && $edges[$targetId]['state'] !== 'unknown') {
@@ -1312,12 +1344,7 @@ final class File extends Renderer
         }
 
         if ($total > self::MAX_RENDERED_OUTCOME_MARKERS) {
-            $groups = sprintf(
-                '<span class="branch-markers %s" aria-hidden="true">%d/%d</span>',
-                $taken === $total ? 'branch-hit' : 'branch-miss',
-                $taken,
-                $total,
-            );
+            $groups = $this->renderOutcomeCount($taken, $total);
         }
 
         return $groups . sprintf(
@@ -1404,6 +1431,27 @@ final class File extends Renderer
         return implode(', ', $targets);
     }
 
+    /**
+     * How many of the branches, or paths, of a function were executed.
+     */
+    private function renderBadge(int $hit, int $total): string
+    {
+        $level = 'warning';
+
+        if ($hit === $total) {
+            $level = 'success';
+        } elseif ($hit === 0) {
+            $level = 'danger';
+        }
+
+        return sprintf(
+            ' <span class="badge %s">%d/%d</span>',
+            $level,
+            $hit,
+            $total,
+        );
+    }
+
     private function renderPathStructure(FileNode $node): string
     {
         $pathsTemplate = new Template($this->templatePath . 'paths.html.dist', '{{', '}}');
@@ -1427,12 +1475,7 @@ final class File extends Renderer
                 }
             }
 
-            $badge = sprintf(
-                ' <span class="badge %s">%d/%d</span>',
-                $hitPathCount === $pathCount ? 'success' : ($hitPathCount === 0 ? 'danger' : 'warning'),
-                $hitPathCount,
-                $pathCount,
-            );
+            $badge = $this->renderBadge($hitPathCount, $pathCount);
 
             $paths .= '   <h3 class="structure-heading"><a name="' . htmlspecialchars($methodName, self::HTML_SPECIAL_CHARS_FLAGS) . '">' . $this->abbreviateMethodName($methodName) . '</a>' . $badge . '</h3>' . "\n";
 
@@ -1493,7 +1536,11 @@ final class File extends Renderer
 
                     $popoverContent .= '&lt;/ul&gt;';
 
-                    $label = $numTests === 1 ? '1 test' : $numTests . ' tests';
+                    $label = $numTests . ' test';
+
+                    if ($numTests > 1) {
+                        $label .= 's';
+                    }
 
                     $testsLabel = sprintf(
                         '<button type="button" class="popin"%s>%s</button>',

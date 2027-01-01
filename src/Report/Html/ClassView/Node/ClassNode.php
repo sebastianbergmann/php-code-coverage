@@ -360,6 +360,39 @@ final class ClassNode
         return $this->numTestedMethodsByTestSize[$testSizes];
     }
 
+    /**
+     * A class that does not have a method with executable lines is not counted.
+     */
+    public function numberOfClasses(): int
+    {
+        if ($this->numberOfMethods() > 0) {
+            return 1;
+        }
+
+        return 0;
+    }
+
+    public function numberOfTestedClasses(): int
+    {
+        if ($this->numberOfMethods() > 0 && $this->numberOfTestedMethods() === $this->numberOfMethods()) {
+            return 1;
+        }
+
+        return 0;
+    }
+
+    /**
+     * @param TestSizeSet $testSizes
+     */
+    public function numberOfTestedClassesByTestSize(int $testSizes): int
+    {
+        if ($this->numberOfMethods() > 0 && $this->numberOfTestedMethodsByTestSize($testSizes) === $this->numberOfMethods()) {
+            return 1;
+        }
+
+        return 0;
+    }
+
     public function percentageOfExecutedLines(): Percentage
     {
         return Percentage::fromFractionAndTotal(
@@ -394,13 +427,9 @@ final class ClassNode
 
     public function percentageOfTestedClasses(): Percentage
     {
-        if ($this->numberOfMethods() === 0) {
-            return Percentage::fromFractionAndTotal(0, 0);
-        }
-
         return Percentage::fromFractionAndTotal(
-            $this->numberOfTestedMethods() === $this->numberOfMethods() ? 1 : 0,
-            1,
+            $this->numberOfTestedClasses(),
+            $this->numberOfClasses(),
         );
     }
 }

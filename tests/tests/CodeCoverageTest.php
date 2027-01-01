@@ -1424,17 +1424,26 @@ final class CodeCoverageTest extends TestCase
      */
     private function executionOfSetBalance(bool $balanceIsSet): RawCodeCoverageData
     {
-        $set    = $balanceIsSet ? 1 : 0;
-        $thrown = $balanceIsSet ? 0 : 1;
+        $set              = 0;
+        $thrown           = 1;
+        $lineStatusSet    = -1;
+        $lineStatusThrown = 1;
+
+        if ($balanceIsSet) {
+            $set              = 1;
+            $thrown           = 0;
+            $lineStatusSet    = 1;
+            $lineStatusThrown = -1;
+        }
 
         return RawCodeCoverageData::fromXdebugWithPathCoverage(
             [
                 TEST_FILES_PATH . 'BankAccount.php' => [
                     'lines' => [
                         13 => 1,
-                        14 => $balanceIsSet ? 1 : -1,
-                        16 => $balanceIsSet ? -1 : 1,
-                        18 => $balanceIsSet ? 1 : -1,
+                        14 => $lineStatusSet,
+                        16 => $lineStatusThrown,
+                        18 => $lineStatusSet,
                     ],
                     'functions' => [
                         'BankAccount->setBalance' => [

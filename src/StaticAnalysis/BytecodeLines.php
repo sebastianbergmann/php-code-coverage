@@ -234,7 +234,7 @@ final class BytecodeLines
                 '-d', 'opcache.jit=disable',
                 '-d', 'opcache.optimization_level=0',
                 '-d', 'opcache.opt_debug_level=' . self::DEBUG_LEVEL,
-                '-d', 'short_open_tag=' . (filter_var(ini_get('short_open_tag'), FILTER_VALIDATE_BOOLEAN) ? '1' : '0'),
+                '-d', 'short_open_tag=' . (int) filter_var(ini_get('short_open_tag'), FILTER_VALIDATE_BOOLEAN),
                 '-d', 'display_errors=0',
                 '-d', 'log_errors=0',
                 '-r', self::COMPILE,

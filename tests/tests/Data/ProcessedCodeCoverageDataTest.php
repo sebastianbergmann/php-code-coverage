@@ -832,10 +832,20 @@ final class ProcessedCodeCoverageDataTest extends TestCase
      */
     private function executionOfFunctionWithDecision(array $outHit): RawCodeCoverageData
     {
+        $lines = [3 => 1, 4 => -1, 6 => -1];
+
+        if ($outHit[0] > 0) {
+            $lines[4] = 1;
+        }
+
+        if ($outHit[1] > 0) {
+            $lines[6] = 1;
+        }
+
         return RawCodeCoverageData::fromXdebugWithPathCoverage(
             [
                 '/some/path/source.php' => [
-                    'lines'     => [3 => 1, 4 => $outHit[0] > 0 ? 1 : -1, 6 => $outHit[1] > 0 ? 1 : -1],
+                    'lines'     => $lines,
                     'functions' => [
                         'f' => [
                             'branches' => [

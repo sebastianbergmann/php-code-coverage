@@ -69,7 +69,11 @@ final readonly class Facade
         }
 
         if ($this->views->fileView()) {
-            $fileToClassMap = isset($rootNamespace) ? $this->buildFileToClassMap($rootNamespace) : [];
+            $fileToClassMap = [];
+
+            if (isset($rootNamespace)) {
+                $fileToClassMap = $this->buildFileToClassMap($rootNamespace);
+            }
 
             $this->renderFileView($report, $target, $date, $hasBranchCoverage, $hasPathCoverage, $testSizes, $fileToClassMap);
         }
@@ -144,7 +148,11 @@ final readonly class Facade
      */
     private function renderClassView(NamespaceNode $rootNamespace, string $target, string $date, bool $hasBranchCoverage, bool $hasPathCoverage, int $testSizes): void
     {
-        $classTarget = $this->views->fileView() ? $this->directory($target . '_classes') : $target;
+        $classTarget = $target;
+
+        if ($this->views->fileView()) {
+            $classTarget = $this->directory($target . '_classes');
+        }
 
         $namespaceRenderer = new NamespaceRenderer($this->templatePath, $this->generator, $date, $this->thresholds, $hasBranchCoverage, $hasPathCoverage, $testSizes, $this->views);
         $classRenderer     = new ClassRenderer($this->templatePath, $this->generator, $date, $this->thresholds, $hasBranchCoverage, $hasPathCoverage, $testSizes, $this->views);

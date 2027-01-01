@@ -50,8 +50,8 @@ final class Registry
             "\0",
             [
                 $cacheDirectory ?? '',
-                $useAnnotationsForIgnoringCode ? '1' : '0',
-                $ignoreDeprecatedCode ? '1' : '0',
+                (int) $useAnnotationsForIgnoringCode,
+                (int) $ignoreDeprecatedCode,
                 $classifier->value,
             ],
         );

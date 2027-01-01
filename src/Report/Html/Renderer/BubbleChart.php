@@ -70,7 +70,7 @@ final readonly class BubbleChart
         // Calculate Y-axis grid step
         $yAxisMax   = $maxComplexity * 1.1;
         $rawStep    = $yAxisMax / 5;
-        $magnitude  = 10 ** floor($rawStep > 0 ? log10($rawStep) : 0);
+        $magnitude  = 10 ** floor(log10($rawStep));
         $normalized = $rawStep / $magnitude;
 
         if ($normalized <= 1) {

@@ -115,7 +115,11 @@ final class PathReducer
                 break;
             }
 
-            $commonPath .= $firstSegment === DIRECTORY_SEPARATOR ? $firstSegment : $firstSegment . DIRECTORY_SEPARATOR;
+            $commonPath .= $firstSegment;
+
+            if ($firstSegment !== DIRECTORY_SEPARATOR) {
+                $commonPath .= DIRECTORY_SEPARATOR;
+            }
 
             foreach (array_keys($paths) as $i) {
                 array_shift($paths[$i]['parts']);

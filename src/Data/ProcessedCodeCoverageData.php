@@ -178,7 +178,11 @@ final class ProcessedCodeCoverageData
         $seededLines = [];
 
         foreach (array_diff_key($lines, $this->lineCoverage[$file]) as $line => $status) {
-            $this->lineCoverage[$file][$line] = $status === Driver::LINE_NOT_EXECUTABLE ? null : [];
+            if ($status === Driver::LINE_NOT_EXECUTABLE) {
+                $this->lineCoverage[$file][$line] = null;
+            } else {
+                $this->lineCoverage[$file][$line] = [];
+            }
 
             $seededLines[$line] = true;
         }

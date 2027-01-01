@@ -787,7 +787,13 @@ final class EndToEndTest extends TestCase
         ];
 
         for ($branchId = 30; $branchId <= 37; $branchId++) {
-            $branches[$branchId] = ['op_start' => $branchId, 'op_end' => $branchId, 'line_start' => 18, 'line_end' => 18, 'hit' => $branchId <= 31 ? 1 : 0, 'out' => [], 'out_hit' => []];
+            $hit = 0;
+
+            if ($branchId <= 31) {
+                $hit = 1;
+            }
+
+            $branches[$branchId] = ['op_start' => $branchId, 'op_end' => $branchId, 'line_start' => 18, 'line_end' => 18, 'hit' => $hit, 'out' => [], 'out_hit' => []];
         }
 
         $driver = new FakeDriver(

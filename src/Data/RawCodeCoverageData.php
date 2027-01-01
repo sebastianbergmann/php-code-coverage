@@ -500,7 +500,11 @@ final class RawCodeCoverageData
         if (!isset(self::$emptyLineCache[$filename])) {
             self::$emptyLineCache[$filename] = [];
 
-            $sourceCode = is_file($filename) ? file_get_contents($filename) : false;
+            $sourceCode = false;
+
+            if (is_file($filename)) {
+                $sourceCode = file_get_contents($filename);
+            }
 
             if ($sourceCode !== false) {
                 $sourceLines                                 = explode("\n", $sourceCode);

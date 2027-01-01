@@ -145,7 +145,11 @@ final readonly class Builder
                 $key      = substr($key, 0, -2);
                 $filename = $this->path($root->pathAsString(), $key);
 
-                $sha1 = is_file($filename) ? sha1_file($filename) : false;
+                $sha1 = false;
+
+                if (is_file($filename)) {
+                    $sha1 = sha1_file($filename);
+                }
 
                 if ($sha1 !== false) {
                     $analysisResult = $this->analyser->analyse($filename);

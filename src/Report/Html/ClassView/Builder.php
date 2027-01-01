@@ -146,7 +146,11 @@ final class Builder
         $parentNode = $rootNamespace;
 
         foreach ($parts as $part) {
-            $current = $current === '' ? $part : $current . '\\' . $part;
+            if ($current !== '') {
+                $current .= '\\';
+            }
+
+            $current .= $part;
 
             if (!isset($namespaceMap[$current])) {
                 $node = new NamespaceNode($part, $current, $parentNode);

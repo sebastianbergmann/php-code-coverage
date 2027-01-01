@@ -18,6 +18,7 @@ use function str_starts_with;
 use function strlen;
 use function substr;
 use function usort;
+use function var_export;
 use DateTimeImmutable;
 use SebastianBergmann\CodeCoverage\Data\ProcessedCodeCoverageData;
 use SebastianBergmann\CodeCoverage\Version;
@@ -311,8 +312,8 @@ final readonly class Merger
             if ($currentGit['isClean'] !== $referenceGit['isClean']) {
                 throw new GitInformationMismatchException(
                     'isClean',
-                    $referenceGit['isClean'] ? 'true' : 'false',
-                    $currentGit['isClean'] ? 'true' : 'false',
+                    var_export($referenceGit['isClean'], true),
+                    var_export($currentGit['isClean'], true),
                 );
             }
         }

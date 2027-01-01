@@ -44,7 +44,11 @@ final class Dashboard extends Renderer
 
         $pathToRoot     = $this->pathToRootForNamespace($node);
         $bubbleChart    = new BubbleChart($this->thresholds);
-        $classPageLinks = $this->views->fileView() ? [] : $this->classPageLinks($node);
+        $classPageLinks = [];
+
+        if (!$this->views->fileView()) {
+            $classPageLinks = $this->classPageLinks($node);
+        }
 
         $template->setVar(
             [
@@ -68,12 +72,22 @@ final class Dashboard extends Renderer
 
     protected function setCommonTemplateVariablesForNamespace(Template $template, NamespaceNode $node): void
     {
-        $pathToRoot = $this->pathToRootForNamespace($node);
+        $pathToRoot   = $this->pathToRootForNamespace($node);
+        $fullPath     = $node->namespace();
+        $viewSwitcher = '';
+
+        if ($fullPath === '') {
+            $fullPath = '(Global)';
+        }
+
+        if ($this->views->fileView()) {
+            $viewSwitcher = $this->viewSwitcher($pathToRoot, 'classes', 'dashboard.html');
+        }
 
         $template->setVar(
             [
                 'id'               => $node->id(),
-                'full_path'        => $node->namespace() !== '' ? $node->namespace() : '(Global)',
+                'full_path'        => $fullPath,
                 'path_to_root'     => $pathToRoot,
                 'breadcrumbs'      => $this->breadcrumbsForDashboard($node),
                 'date'             => $this->date,
@@ -81,7 +95,7 @@ final class Dashboard extends Renderer
                 'runtime'          => $this->runtimeString(),
                 'generator'        => $this->generator,
                 'test_size_filter' => $this->testSizeFilter(),
-                'view_switcher'    => $this->views->fileView() ? $this->viewSwitcher($pathToRoot, 'classes', 'dashboard.html') : '',
+                'view_switcher'    => $viewSwitcher,
             ],
         );
     }
@@ -245,8 +259,13 @@ final class Dashboard extends Renderer
             }
 
             $nsId = $descendant->parent()->id();
+            $link = $descendant->shortName() . '.html';
 
-            $links[$descendant->className()] = ($nsId === 'index' ? '' : $nsId . '/') . $descendant->shortName() . '.html';
+            if ($nsId !== 'index') {
+                $link = $nsId . '/' . $link;
+            }
+
+            $links[$descendant->className()] = $link;
         }
 
         return $links;

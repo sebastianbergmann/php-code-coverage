@@ -69,12 +69,22 @@ final class Namespace_ extends Renderer
 
     protected function setCommonTemplateVariablesForNamespace(Template $template, NamespaceNode $node): void
     {
-        $pathToRoot = $this->pathToRootForNamespace($node);
+        $pathToRoot   = $this->pathToRootForNamespace($node);
+        $fullPath     = $node->namespace();
+        $viewSwitcher = '';
+
+        if ($fullPath === '') {
+            $fullPath = '(Global)';
+        }
+
+        if ($this->views->fileView()) {
+            $viewSwitcher = $this->viewSwitcher($pathToRoot, 'classes');
+        }
 
         $template->setVar(
             [
                 'id'               => $node->id(),
-                'full_path'        => $node->namespace() !== '' ? $node->namespace() : '(Global)',
+                'full_path'        => $fullPath,
                 'path_to_root'     => $pathToRoot,
                 'breadcrumbs'      => $this->breadcrumbsForNamespace($node),
                 'date'             => $this->date,
@@ -82,7 +92,7 @@ final class Namespace_ extends Renderer
                 'runtime'          => $this->runtimeString(),
                 'generator'        => $this->generator,
                 'test_size_filter' => $this->testSizeFilter(),
-                'view_switcher'    => $this->views->fileView() ? $this->viewSwitcher($pathToRoot, 'classes') : '',
+                'view_switcher'    => $viewSwitcher,
             ],
         );
     }
@@ -182,8 +192,8 @@ final class Namespace_ extends Renderer
     private function renderClassItem(ClassNode $class): string
     {
         $data = [
-            'numClasses'                      => $class->numberOfMethods() > 0 ? 1 : 0,
-            'numTestedClasses'                => ($class->numberOfMethods() > 0 && $class->numberOfTestedMethods() === $class->numberOfMethods()) ? 1 : 0,
+            'numClasses'                      => $class->numberOfClasses(),
+            'numTestedClasses'                => $class->numberOfTestedClasses(),
             'numMethods'                      => $class->numberOfMethods(),
             'numTestedMethods'                => $class->numberOfTestedMethods(),
             'linesExecutedPercent'            => $class->percentageOfExecutedLines()->asFloat(),

@@ -49,7 +49,11 @@ final class Iterator implements RecursiveIterator
 
     public function current(): ?AbstractNode
     {
-        return $this->valid() ? $this->nodes[$this->position] : null;
+        if (!$this->valid()) {
+            return null;
+        }
+
+        return $this->nodes[$this->position];
     }
 
     public function next(): void

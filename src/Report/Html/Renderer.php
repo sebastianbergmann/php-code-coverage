@@ -265,11 +265,25 @@ abstract class Renderer
         return str_repeat('../', $depth);
     }
 
+    /**
+     * @param non-empty-string $name
+     *
+     * @return non-empty-string
+     */
+    protected function templateFile(string $name): string
+    {
+        if ($this->hasBranchCoverage) {
+            return $this->templatePath . $name . '_branch.html';
+        }
+
+        return $this->templatePath . $name . '.html';
+    }
+
     protected function coverageBar(float $percent): string
     {
         $level = $this->colorLevel($percent);
 
-        $templateName = $this->templatePath . ($this->hasBranchCoverage ? 'coverage_bar_branch.html' : 'coverage_bar.html');
+        $templateName = $this->templateFile('coverage_bar');
         $template     = new Template(
             $templateName,
             '{{',

@@ -203,7 +203,7 @@ final class File extends Renderer
 
     public function render(FileNode $node, string $file): void
     {
-        $templateName = $this->templatePath . ($this->hasBranchCoverage ? 'file_branch.html' : 'file.html');
+        $templateName = $this->templateFile('file');
         $template     = new Template($templateName, '{{', '}}');
         $this->setCommonTemplateVariables($template, $node);
 
@@ -269,10 +269,10 @@ final class File extends Renderer
 
     private function renderItems(FileNode $node): string
     {
-        $templateName = $this->templatePath . ($this->hasBranchCoverage ? 'file_item_branch.html' : 'file_item.html');
+        $templateName = $this->templateFile('file_item');
         $template     = new Template($templateName, '{{', '}}');
 
-        $methodTemplateName = $this->templatePath . ($this->hasBranchCoverage ? 'method_item_branch.html' : 'method_item.html');
+        $methodTemplateName = $this->templateFile('method_item');
         $methodItemTemplate = new Template(
             $methodTemplateName,
             '{{',
@@ -352,9 +352,15 @@ final class File extends Renderer
                 }
             }
 
+            $allMethodsTested = 0;
+
+            if ($numTestedMethods === $numMethods) {
+                $allMethodsTested = 1;
+            }
+
             if ($item->executableLines > 0) {
                 $numClasses                   = 1;
-                $numTestedClasses             = $numTestedMethods === $numMethods ? 1 : 0;
+                $numTestedClasses             = $allMethodsTested;
                 $linesExecutedPercentAsString = Percentage::fromFractionAndTotal(
                     $item->executedLines,
                     $item->executableLines,
@@ -381,7 +387,7 @@ final class File extends Renderer
             );
 
             $testedClassesPercentage = Percentage::fromFractionAndTotal(
-                $numTestedMethods === $numMethods ? 1 : 0,
+                $allMethodsTested,
                 1,
             );
 
@@ -488,6 +494,12 @@ final class File extends Renderer
             1,
         );
 
+        if ($item instanceof ProcessedFunctionType) {
+            $name = $item->functionName;
+        } else {
+            $name = $item->methodName;
+        }
+
         return $this->renderItemTemplate(
             $template,
             [
@@ -496,7 +508,7 @@ final class File extends Renderer
                     $indent,
                     $item->startLine,
                     htmlspecialchars($item->signature, self::HTML_SPECIAL_CHARS_FLAGS),
-                    $item instanceof ProcessedFunctionType ? $item->functionName : $item->methodName,
+                    $name,
                 ),
                 'numMethods'                      => $numMethods,
                 'numTestedMethods'                => $numTestedMethods,
@@ -536,7 +548,11 @@ final class File extends Renderer
             $popoverTitle   = '';
 
             if (array_key_exists($i, $coverageData)) {
-                $numTests = ($coverageData[$i] !== null ? count($coverageData[$i]) : 0);
+                $numTests = 0;
+
+                if ($coverageData[$i] !== null) {
+                    $numTests = count($coverageData[$i]);
+                }
 
                 if ($coverageData[$i] === null) {
                     $trClass = 'warning';

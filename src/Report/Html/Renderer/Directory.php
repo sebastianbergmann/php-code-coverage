@@ -25,7 +25,7 @@ final class Directory extends Renderer
 {
     public function render(DirectoryNode $node, string $file): void
     {
-        $templateName = $this->templatePath . ($this->hasBranchCoverage ? 'directory_branch.html' : 'directory.html');
+        $templateName = $this->templateFile('directory');
         $template     = new Template($templateName, '{{', '}}');
 
         $this->setCommonTemplateVariables($template, $node);
@@ -115,7 +115,7 @@ final class Directory extends Renderer
             }
         }
 
-        $templateName = $this->templatePath . ($this->hasBranchCoverage ? 'directory_item_branch.html' : 'directory_item.html');
+        $templateName = $this->templateFile('directory_item');
 
         return $this->renderItemTemplate(
             new Template($templateName, '{{', '}}'),

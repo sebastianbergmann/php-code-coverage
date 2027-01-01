@@ -358,24 +358,14 @@ final class File extends AbstractNode
 
         foreach ($this->traits as &$trait) {
             foreach ($trait->methods as &$method) {
-                $methodLineCoverage   = $method->executableLines > 0 ? ($method->executedLines / $method->executableLines) * 100 : 100;
-                $methodBranchCoverage = $method->executableBranches > 0 ? ($method->executedBranches / $method->executableBranches) * 100 : 0;
-                $methodPathCoverage   = $method->executablePaths > 0 ? ($method->executedPaths / $method->executablePaths) * 100 : 0;
-
-                $method->coverage = $methodBranchCoverage > 0 ? $methodBranchCoverage : $methodLineCoverage;
-                $method->crap     = (new CrapIndex($method->ccn, $methodPathCoverage > 0 ? $methodPathCoverage : $methodLineCoverage))->asString();
+                $this->calculateCoverageAndCrap($method);
 
                 $trait->ccn += $method->ccn;
             }
 
             unset($method);
 
-            $traitBranchCoverage = $trait->executableBranches > 0 ? ($trait->executedBranches / $trait->executableBranches) * 100 : 0;
-            $traitLineCoverage   = $trait->executableLines > 0 ? ($trait->executedLines / $trait->executableLines) * 100 : 100;
-            $traitPathCoverage   = $trait->executablePaths > 0 ? ($trait->executedPaths / $trait->executablePaths) * 100 : 0;
-
-            $trait->coverage = $traitBranchCoverage > 0 ? $traitBranchCoverage : $traitLineCoverage;
-            $trait->crap     = (new CrapIndex($trait->ccn, $traitPathCoverage > 0 ? $traitPathCoverage : $traitLineCoverage))->asString();
+            $this->calculateCoverageAndCrap($trait);
 
             if ($trait->executableLines > 0 && $trait->coverage === 100) {
                 $this->numTestedTraits++;
@@ -386,24 +376,14 @@ final class File extends AbstractNode
 
         foreach ($this->classes as &$class) {
             foreach ($class->methods as &$method) {
-                $methodLineCoverage   = $method->executableLines > 0 ? ($method->executedLines / $method->executableLines) * 100 : 100;
-                $methodBranchCoverage = $method->executableBranches > 0 ? ($method->executedBranches / $method->executableBranches) * 100 : 0;
-                $methodPathCoverage   = $method->executablePaths > 0 ? ($method->executedPaths / $method->executablePaths) * 100 : 0;
-
-                $method->coverage = $methodBranchCoverage > 0 ? $methodBranchCoverage : $methodLineCoverage;
-                $method->crap     = (new CrapIndex($method->ccn, $methodPathCoverage > 0 ? $methodPathCoverage : $methodLineCoverage))->asString();
+                $this->calculateCoverageAndCrap($method);
 
                 $class->ccn += $method->ccn;
             }
 
             unset($method);
 
-            $classLineCoverage   = $class->executableLines > 0 ? ($class->executedLines / $class->executableLines) * 100 : 100;
-            $classBranchCoverage = $class->executableBranches > 0 ? ($class->executedBranches / $class->executableBranches) * 100 : 0;
-            $classPathCoverage   = $class->executablePaths > 0 ? ($class->executedPaths / $class->executablePaths) * 100 : 0;
-
-            $class->coverage = $classBranchCoverage > 0 ? $classBranchCoverage : $classLineCoverage;
-            $class->crap     = (new CrapIndex($class->ccn, $classPathCoverage > 0 ? $classPathCoverage : $classLineCoverage))->asString();
+            $this->calculateCoverageAndCrap($class);
 
             if ($class->executableLines > 0 && $class->coverage === 100) {
                 $this->numTestedClasses++;
@@ -413,17 +393,45 @@ final class File extends AbstractNode
         unset($class);
 
         foreach ($this->functions as &$function) {
-            $functionLineCoverage   = $function->executableLines > 0 ? ($function->executedLines / $function->executableLines) * 100 : 100;
-            $functionBranchCoverage = $function->executableBranches > 0 ? ($function->executedBranches / $function->executableBranches) * 100 : 0;
-            $functionPathCoverage   = $function->executablePaths > 0 ? ($function->executedPaths / $function->executablePaths) * 100 : 0;
-
-            $function->coverage = $functionBranchCoverage > 0 ? $functionBranchCoverage : $functionLineCoverage;
-            $function->crap     = (new CrapIndex($function->ccn, $functionPathCoverage > 0 ? $functionPathCoverage : $functionLineCoverage))->asString();
+            $this->calculateCoverageAndCrap($function);
 
             if ($function->coverage === 100) {
                 $this->numTestedFunctions++;
             }
         }
+    }
+
+    private function calculateCoverageAndCrap(ProcessedClassType|ProcessedFunctionType|ProcessedMethodType|ProcessedTraitType $codeUnit): void
+    {
+        $lineCoverage   = 100;
+        $branchCoverage = 0;
+        $pathCoverage   = 0;
+
+        if ($codeUnit->executableLines > 0) {
+            $lineCoverage = ($codeUnit->executedLines / $codeUnit->executableLines) * 100;
+        }
+
+        if ($codeUnit->executableBranches > 0) {
+            $branchCoverage = ($codeUnit->executedBranches / $codeUnit->executableBranches) * 100;
+        }
+
+        if ($codeUnit->executablePaths > 0) {
+            $pathCoverage = ($codeUnit->executedPaths / $codeUnit->executablePaths) * 100;
+        }
+
+        $codeUnit->coverage = $lineCoverage;
+
+        if ($branchCoverage > 0) {
+            $codeUnit->coverage = $branchCoverage;
+        }
+
+        $coverageForCrapIndex = $lineCoverage;
+
+        if ($pathCoverage > 0) {
+            $coverageForCrapIndex = $pathCoverage;
+        }
+
+        $codeUnit->crap = (new CrapIndex($codeUnit->ccn, $coverageForCrapIndex))->asString();
     }
 
     /**

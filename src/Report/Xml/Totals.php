@@ -33,10 +33,7 @@ final readonly class Totals
         $this->xmlWriter->writeAttribute('code', (string) $ncloc);
         $this->xmlWriter->writeAttribute('executable', (string) $executable);
         $this->xmlWriter->writeAttribute('executed', (string) $executed);
-        $this->xmlWriter->writeAttribute(
-            'percent',
-            $executable === 0 ? '0' : sprintf('%01.2F', Percentage::fromFractionAndTotal($executed, $executable)->asFloat()),
-        );
+        $this->xmlWriter->writeAttribute('percent', $this->percent($executed, $executable));
         $this->xmlWriter->endElement();
     }
 
@@ -45,10 +42,7 @@ final readonly class Totals
         $this->xmlWriter->startElement('classes');
         $this->xmlWriter->writeAttribute('count', (string) $count);
         $this->xmlWriter->writeAttribute('tested', (string) $tested);
-        $this->xmlWriter->writeAttribute(
-            'percent',
-            $count === 0 ? '0' : sprintf('%01.2F', Percentage::fromFractionAndTotal($tested, $count)->asFloat()),
-        );
+        $this->xmlWriter->writeAttribute('percent', $this->percent($tested, $count));
         $this->xmlWriter->endElement();
     }
 
@@ -57,10 +51,7 @@ final readonly class Totals
         $this->xmlWriter->startElement('traits');
         $this->xmlWriter->writeAttribute('count', (string) $count);
         $this->xmlWriter->writeAttribute('tested', (string) $tested);
-        $this->xmlWriter->writeAttribute(
-            'percent',
-            $count === 0 ? '0' : sprintf('%01.2F', Percentage::fromFractionAndTotal($tested, $count)->asFloat()),
-        );
+        $this->xmlWriter->writeAttribute('percent', $this->percent($tested, $count));
         $this->xmlWriter->endElement();
     }
 
@@ -69,10 +60,7 @@ final readonly class Totals
         $this->xmlWriter->startElement('methods');
         $this->xmlWriter->writeAttribute('count', (string) $count);
         $this->xmlWriter->writeAttribute('tested', (string) $tested);
-        $this->xmlWriter->writeAttribute(
-            'percent',
-            $count === 0 ? '0' : sprintf('%01.2F', Percentage::fromFractionAndTotal($tested, $count)->asFloat()),
-        );
+        $this->xmlWriter->writeAttribute('percent', $this->percent($tested, $count));
         $this->xmlWriter->endElement();
     }
 
@@ -81,15 +69,21 @@ final readonly class Totals
         $this->xmlWriter->startElement('functions');
         $this->xmlWriter->writeAttribute('count', (string) $count);
         $this->xmlWriter->writeAttribute('tested', (string) $tested);
-        $this->xmlWriter->writeAttribute(
-            'percent',
-            $count === 0 ? '0' : sprintf('%01.2F', Percentage::fromFractionAndTotal($tested, $count)->asFloat()),
-        );
+        $this->xmlWriter->writeAttribute('percent', $this->percent($tested, $count));
         $this->xmlWriter->endElement();
     }
 
     public function getWriter(): XMLWriter
     {
         return $this->xmlWriter;
+    }
+
+    private function percent(int $fraction, int $total): string
+    {
+        if ($total === 0) {
+            return '0';
+        }
+
+        return sprintf('%01.2F', Percentage::fromFractionAndTotal($fraction, $total)->asFloat());
     }
 }

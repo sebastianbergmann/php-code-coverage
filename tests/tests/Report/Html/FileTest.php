@@ -59,6 +59,17 @@ final class FileTest extends TestCase
         ];
     }
 
+    /**
+     * @return non-empty-array<non-empty-string, array{non-empty-string, non-negative-int}>
+     */
+    public static function manyOutcomesProvider(): array
+    {
+        return [
+            'all outcomes were taken'     => ['branch-hit', 9],
+            'not all outcomes were taken' => ['branch-miss', 8],
+        ];
+    }
+
     protected function setUp(): void
     {
         $this->directory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . uniqid('php-code-coverage-html-file-test-', true);
@@ -283,6 +294,52 @@ final class FileTest extends TestCase
         $this->assertStringContainsString('<td><a href="#13">L13</a></td><td><code>$balance &gt;= 0</code>: true</td><td>Covered</td>', $branch);
         $this->assertStringContainsString('<td><a href="#13">L13</a></td><td><code>$balance &gt;= 0</code>: false</td><td>Not covered</td>', $branch);
         $this->assertStringContainsString('<td><a href="#14">L14</a></td><td>&mdash;</td><td>Covered</td>', $branch);
+    }
+
+    /**
+     * The condition on line 13 is made up to have nine outcomes: this is more
+     * than what is shown with one marker for each outcome.
+     *
+     * @param non-empty-string $expectedClass
+     * @param non-negative-int $taken
+     */
+    #[DataProvider('manyOutcomesProvider')]
+    public function testCountsOutcomesOfDecisionWithManyOutcomesThatTheDriverDescribedInTermsOfTheSourceCode(string $expectedClass, int $taken): void
+    {
+        $source = file_get_contents(TEST_FILES_PATH . 'BankAccount.php');
+
+        $this->assertIsString($source);
+
+        $start = strpos($source, '$balance >= 0');
+
+        $this->assertIsInt($start);
+
+        $branches = [];
+
+        for ($branchId = 0; $branchId < 9; $branchId++) {
+            $hit = [];
+
+            if ($branchId < $taken) {
+                $hit = [0 => 1];
+            }
+
+            $branches[$branchId] = new ProcessedBranchCoverageData(0, 0, 13, 13, $hit, [], [], ['start' => $start, 'end' => $start + 13, 'outcome' => 'outcome ' . $branchId]);
+        }
+
+        $file = $this->file(['BankAccount->setBalance' => new ProcessedFunctionCoverageData($branches, [])]);
+
+        $this->renderer(true, false)->render($file, $this->target());
+
+        $branch = file_get_contents($this->target() . '_branch.html');
+
+        $this->assertNotFalse($branch);
+
+        $this->assertStringContainsString(
+            '<a id="13" href="#13">13</a></td><td class="hit-count">' .
+            '<span class="branch-markers ' . $expectedClass . '" aria-hidden="true">' . $taken . '/9</span>' .
+            '<span class="visually-hidden">' . $taken . ' of 9 outcomes taken</span></td>',
+            $branch,
+        );
     }
 
     public function testDoesNotRenderAnOutcomeColumnWhenTheDriverDescribedNoBranchInTermsOfTheSourceCode(): void

@@ -183,7 +183,9 @@ final readonly class ForeachLoopNormalizer
             $normalizedKey = str_replace($search, $replace, $key);
 
             if ($normalizedKey === $key) {
-                $pathIds[$key] ??= $pathId;
+                if (!isset($pathIds[$key])) {
+                    $pathIds[$key] = $pathId;
+                }
             } else {
                 $pathsToNormalize[$pathId] = $normalizedKey;
             }
@@ -194,7 +196,9 @@ final readonly class ForeachLoopNormalizer
 
             unset($paths[$pathId]);
 
-            $pathIds[$key] ??= $pathId;
+            if (!isset($pathIds[$key])) {
+                $pathIds[$key] = $pathId;
+            }
 
             $paths[$pathIds[$key]] = [
                 'path' => $paths[$pathIds[$key]]['path'] ?? array_map(intval(...), explode('>', trim($key, '>'))),

@@ -1103,12 +1103,18 @@ final class ExecutableLinesFindingVisitor extends NodeVisitorAbstract
         }
 
         if ([] !== $node->cond) {
-            $startLine ??= reset($node->cond)->getStartLine();
+            if (null === $startLine) {
+                $startLine = reset($node->cond)->getStartLine();
+            }
+
             $endLine = end($node->cond)->getEndLine();
         }
 
         if ([] !== $node->loop) {
-            $startLine ??= reset($node->loop)->getStartLine();
+            if (null === $startLine) {
+                $startLine = reset($node->loop)->getStartLine();
+            }
+
             $endLine = end($node->loop)->getEndLine();
         }
 

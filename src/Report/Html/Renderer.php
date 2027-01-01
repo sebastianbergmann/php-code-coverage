@@ -181,7 +181,11 @@ abstract class Renderer
      */
     protected function template(string $name): Template
     {
-        return $this->templates[$name] ??= new Template($name, '{{', '}}');
+        if (!isset($this->templates[$name])) {
+            $this->templates[$name] = new Template($name, '{{', '}}');
+        }
+
+        return $this->templates[$name];
     }
 
     /**

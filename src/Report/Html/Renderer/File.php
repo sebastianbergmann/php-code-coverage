@@ -1215,13 +1215,15 @@ final class File extends Renderer
 
         foreach ($branch->out as $edge => $targetId) {
             if ($targetId === Driver::BRANCH_EXIT) {
-                $edges[$targetId] ??= [
-                    'number'    => null,
-                    'lineStart' => 0,
-                    'lineEnd'   => 0,
-                    'backward'  => false,
-                    'state'     => 'unknown',
-                ];
+                if (!isset($edges[$targetId])) {
+                    $edges[$targetId] = [
+                        'number'    => null,
+                        'lineStart' => 0,
+                        'lineEnd'   => 0,
+                        'backward'  => false,
+                        'state'     => 'unknown',
+                    ];
+                }
 
                 continue;
             }

@@ -53,12 +53,12 @@ final class Cobertura
 
         $linesValid   = $report->numberOfExecutableLines();
         $linesCovered = $report->numberOfExecutedLines();
-        $lineRate     = $linesValid === 0 ? 0 : ($linesCovered / $linesValid);
+        $lineRate     = $this->rate($linesCovered, $linesValid);
         $coverageElement->setAttribute('line-rate', (string) $lineRate);
 
         $branchesValid   = $report->numberOfExecutableBranches();
         $branchesCovered = $report->numberOfExecutedBranches();
-        $branchRate      = $branchesValid === 0 ? 0 : ($branchesCovered / $branchesValid);
+        $branchRate      = $this->rate($branchesCovered, $branchesValid);
         $coverageElement->setAttribute('branch-rate', (string) $branchRate);
 
         $coverageElement->setAttribute('lines-covered', (string) $report->numberOfExecutedLines());
@@ -94,13 +94,13 @@ final class Cobertura
 
             $linesValid   = $item->numberOfExecutableLines();
             $linesCovered = $item->numberOfExecutedLines();
-            $lineRate     = $linesValid === 0 ? 0 : ($linesCovered / $linesValid);
+            $lineRate     = $this->rate($linesCovered, $linesValid);
 
             $packageElement->setAttribute('line-rate', (string) $lineRate);
 
             $branchesValid   = $item->numberOfExecutableBranches();
             $branchesCovered = $item->numberOfExecutedBranches();
-            $branchRate      = $branchesValid === 0 ? 0 : ($branchesCovered / $branchesValid);
+            $branchRate      = $this->rate($branchesCovered, $branchesValid);
 
             $packageElement->setAttribute('branch-rate', (string) $branchRate);
 
@@ -120,11 +120,11 @@ final class Cobertura
 
                 $linesValid   = $class->executableLines;
                 $linesCovered = $class->executedLines;
-                $lineRate     = $linesValid === 0 ? 0 : ($linesCovered / $linesValid);
+                $lineRate     = $this->rate($linesCovered, $linesValid);
 
                 $branchesValid   = $class->executableBranches;
                 $branchesCovered = $class->executedBranches;
-                $branchRate      = $branchesValid === 0 ? 0 : ($branchesCovered / $branchesValid);
+                $branchRate      = $this->rate($branchesCovered, $branchesValid);
 
                 $classElement = $document->createElement('class');
 
@@ -159,7 +159,7 @@ final class Cobertura
 
                     $branchesValid   = $method->executableBranches;
                     $branchesCovered = $method->executedBranches;
-                    $branchRate      = $branchesValid === 0 ? 0 : ($branchesCovered / $branchesValid);
+                    $branchRate      = $this->rate($branchesCovered, $branchesValid);
 
                     $methodElement = $document->createElement('method');
 
@@ -237,7 +237,7 @@ final class Cobertura
 
                 $branchesValid   = $function->executableBranches;
                 $branchesCovered = $function->executedBranches;
-                $branchRate      = $branchesValid === 0 ? 0 : ($branchesCovered / $branchesValid);
+                $branchRate      = $this->rate($branchesCovered, $branchesValid);
 
                 $functionsBranchesValid   += $branchesValid;
                 $functionsBranchesCovered += $branchesValid;
@@ -280,7 +280,7 @@ final class Cobertura
             }
 
             $lineRate   = $functionsLinesCovered / $functionsLinesValid;
-            $branchRate = $functionsBranchesValid === 0 ? 0 : ($functionsBranchesCovered / $functionsBranchesValid);
+            $branchRate = $this->rate($functionsBranchesCovered, $functionsBranchesValid);
 
             $classElement->setAttribute('line-rate', (string) $lineRate);
             $classElement->setAttribute('branch-rate', (string) $branchRate);
@@ -319,5 +319,14 @@ final class Cobertura
         }
 
         return $path;
+    }
+
+    private function rate(int $covered, int $valid): float
+    {
+        if ($valid === 0) {
+            return 0.0;
+        }
+
+        return $covered / $valid;
     }
 }

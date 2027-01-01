@@ -127,7 +127,11 @@ final class ProcessedCodeCoverageData
             }
 
             foreach (array_diff_key($lines, $this->lineCoverage[$file]) as $k => $v) {
-                $this->lineCoverage[$file][$k] = $v === Driver::LINE_NOT_EXECUTABLE ? null : [];
+                if ($v === Driver::LINE_NOT_EXECUTABLE) {
+                    $this->lineCoverage[$file][$k] = null;
+                } else {
+                    $this->lineCoverage[$file][$k] = [];
+                }
             }
         }
 

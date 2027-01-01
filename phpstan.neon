@@ -52,6 +52,7 @@ parameters:
         - '#SebastianBergmann\\CodeCoverage\\Node\\Iterator::current\(\) should be covariant with return type#'
 
 includes:
+	- tools/.phpstan/vendor/sebastian/phpstan-rules/rules.neon
 	- tools/.phpstan/vendor/ergebnis/phpstan-rules/rules.neon
 	- tools/.phpstan/vendor/phpstan/phpstan-deprecation-rules/rules.neon
 	- tools/.phpstan/vendor/phpstan/phpstan-phpunit/extension.neon

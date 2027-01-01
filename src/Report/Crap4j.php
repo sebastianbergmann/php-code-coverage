@@ -11,7 +11,6 @@ namespace SebastianBergmann\CodeCoverage\Report;
 
 use function date;
 use function htmlspecialchars;
-use function is_string;
 use function round;
 use DOMDocument;
 use SebastianBergmann\CodeCoverage\Node\Directory;
@@ -44,12 +43,16 @@ final readonly class Crap4j
      */
     public function process(Directory $report, ?string $target = null, ?string $name = null): string
     {
+        if ($name === null) {
+            $name = '';
+        }
+
         $document = new DOMDocument('1.0', 'UTF-8');
 
         $root = $document->createElement('crap_result');
         $document->appendChild($root);
 
-        $project = $document->createElement('project', is_string($name) ? $this->ensureUtf8($name) : '');
+        $project = $document->createElement('project', $this->ensureUtf8($name));
         $root->appendChild($project);
         $root->appendChild($document->createElement('timestamp', date('Y-m-d H:i:s')));
 

@@ -187,7 +187,13 @@ final class CodeUnitFindingVisitor extends NodeVisitorAbstract
      */
     private function signature(ClassMethod|PhpParserFunction_ $node): string
     {
-        $signature  = ($node->returnsByRef() ? '&' : '') . $node->name->toString() . '(';
+        $signature = '';
+
+        if ($node->returnsByRef()) {
+            $signature = '&';
+        }
+
+        $signature .= $node->name->toString() . '(';
         $parameters = [];
 
         foreach ($node->getParams() as $parameter) {

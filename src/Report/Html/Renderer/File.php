@@ -245,9 +245,15 @@ final class File extends Renderer
                 }
             }
 
+            $allMethodsTested = 0;
+
+            if ($numTestedMethods === $numMethods) {
+                $allMethodsTested = 1;
+            }
+
             if ($item->executableLines > 0) {
                 $numClasses                   = 1;
-                $numTestedClasses             = $numTestedMethods === $numMethods ? 1 : 0;
+                $numTestedClasses             = $allMethodsTested;
                 $linesExecutedPercentAsString = Percentage::fromFractionAndTotal(
                     $item->executedLines,
                     $item->executableLines,
@@ -274,7 +280,7 @@ final class File extends Renderer
             );
 
             $testedClassesPercentage = Percentage::fromFractionAndTotal(
-                $numTestedMethods === $numMethods ? 1 : 0,
+                $allMethodsTested,
                 1,
             );
 
@@ -514,7 +520,11 @@ final class File extends Renderer
             $coverageCount  = '';
 
             if (array_key_exists($i, $coverageData)) {
-                $numTests = ($coverageData[$i] !== null ? count($coverageData[$i]) : 0);
+                $numTests = 0;
+
+                if ($coverageData[$i] !== null) {
+                    $numTests = count($coverageData[$i]);
+                }
 
                 if ($coverageData[$i] === null) {
                     $trClass = 'warning';

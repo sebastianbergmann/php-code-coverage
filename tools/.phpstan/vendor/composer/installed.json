@@ -458,6 +458,83 @@
                 "source": "https://github.com/phpstan/phpstan-strict-rules/tree/2.1.3"
             },
             "install-path": "../phpstan/phpstan-strict-rules"
+        },
+        {
+            "name": "sebastian/phpstan-rules",
+            "version": "1.2.0",
+            "version_normalized": "1.2.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/sebastianbergmann/phpstan-rules.git",
+                "reference": "349313979f7fed97ad2177a30830898be80ec1f0"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/sebastianbergmann/phpstan-rules/zipball/349313979f7fed97ad2177a30830898be80ec1f0",
+                "reference": "349313979f7fed97ad2177a30830898be80ec1f0",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.5",
+                "phpstan/phpstan": "^2.4.1"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^13.5.7"
+            },
+            "time": "2027-01-01T13:31:30+00:00",
+            "published-time": "2027-01-01T13:31:57+00:00",
+            "type": "phpstan-extension",
+            "extra": {
+                "phpstan": {
+                    "includes": [
+                        "rules.neon"
+                    ]
+                },
+                "branch-alias": {
+                    "dev-main": "1.0-dev"
+                }
+            },
+            "installation-source": "dist",
+            "autoload": {
+                "classmap": [
+                    "src/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "BSD-3-Clause"
+            ],
+            "authors": [
+                {
+                    "name": "Sebastian Bergmann",
+                    "email": "sebastian@phpunit.de",
+                    "role": "lead"
+                }
+            ],
+            "description": "Collection of rules for PHPStan",
+            "keywords": [
+                "static analysis"
+            ],
+            "support": {
+                "issues": "https://github.com/sebastianbergmann/phpstan-rules/issues",
+                "security": "https://github.com/sebastianbergmann/phpstan-rules/security/policy",
+                "source": "https://github.com/sebastianbergmann/phpstan-rules/tree/1.2.0"
+            },
+            "funding": [
+                {
+                    "url": "https://github.com/sebastianbergmann",
+                    "type": "github"
+                },
+                {
+                    "url": "https://liberapay.com/sebastianbergmann",
+                    "type": "liberapay"
+                },
+                {
+                    "url": "https://thanks.dev/u/gh/sebastianbergmann",
+                    "type": "thanks_dev"
+                }
+            ],
+            "install-path": "../sebastian/phpstan-rules"
         }
     ],
     "dev": true,
@@ -468,6 +545,7 @@
         "phpstan/phpstan",
         "phpstan/phpstan-deprecation-rules",
         "phpstan/phpstan-phpunit",
-        "phpstan/phpstan-strict-rules"
+        "phpstan/phpstan-strict-rules",
+        "sebastian/phpstan-rules"
     ]
 }

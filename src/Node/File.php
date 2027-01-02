@@ -431,7 +431,7 @@ final class File extends AbstractNode
             $coverageForCrapIndex = $pathCoverage;
         }
 
-        $codeUnit->crap = (new CrapIndex($codeUnit->ccn, $coverageForCrapIndex))->asString();
+        $codeUnit->crap = new CrapIndex($codeUnit->ccn, $coverageForCrapIndex)->asString();
     }
 
     /**

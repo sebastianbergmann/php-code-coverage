@@ -566,7 +566,7 @@ final class EndToEndTest extends TestCase
             $processed->initializeUnseenData(RawCodeCoverageData::fromUncoveredFile($path, $analyser));
         }
 
-        (new Facade)->process((new Builder($analyser))->build($processed, [], ''), $target);
+        (new Facade)->process(new Builder($analyser)->build($processed, [], ''), $target);
 
         $index = file_get_contents($target . DIRECTORY_SEPARATOR . 'index.html');
 
@@ -606,7 +606,7 @@ final class EndToEndTest extends TestCase
             ],
         );
 
-        (new Facade)->process((new Builder($analyser))->build($processed, [], ''), $target);
+        (new Facade)->process(new Builder($analyser)->build($processed, [], ''), $target);
 
         $name = 'x&quot;&gt;&lt;img src=x onerror=alert(1)&gt;.php';
 
@@ -645,7 +645,7 @@ final class EndToEndTest extends TestCase
 
         $processed->initializeUnseenData(RawCodeCoverageData::fromUncoveredFile($file, $analyser));
 
-        (new Facade)->process((new Builder($analyser))->build($processed, [], ''), $target);
+        (new Facade)->process(new Builder($analyser)->build($processed, [], ''), $target);
 
         $dashboard = file_get_contents($target . DIRECTORY_SEPARATOR . 'dashboard.html');
 
@@ -682,7 +682,7 @@ final class EndToEndTest extends TestCase
             $processed->initializeUnseenData(RawCodeCoverageData::fromUncoveredFile($file, $analyser));
         }
 
-        (new Facade)->process((new Builder($analyser))->build($processed, [], ''), $target);
+        (new Facade)->process(new Builder($analyser)->build($processed, [], ''), $target);
 
         $index       = file_get_contents($target . DIRECTORY_SEPARATOR . 'index.html');
         $nestedIndex = file_get_contents($target . DIRECTORY_SEPARATOR . 'javascript_alert(2)<!--' . DIRECTORY_SEPARATOR . 'index.html');
@@ -732,7 +732,7 @@ final class EndToEndTest extends TestCase
             $processed->initializeUnseenData(RawCodeCoverageData::fromUncoveredFile($file, $analyser));
         }
 
-        (new Facade)->process((new Builder($analyser))->build($processed, [], ''), $target);
+        (new Facade)->process(new Builder($analyser)->build($processed, [], ''), $target);
 
         $index = file_get_contents($target . DIRECTORY_SEPARATOR . 'index.html');
 

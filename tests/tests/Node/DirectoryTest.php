@@ -55,7 +55,7 @@ final class DirectoryTest extends TestCase
 
     public function testHasNoFilesThatWereNotFoundByDefault(): void
     {
-        $this->assertSame([], (new Directory('root'))->filesThatWereNotFound());
+        $this->assertSame([], new Directory('root')->filesThatWereNotFound());
     }
 
     public function testFilesThatWereNotFoundAreAggregatedFromDirectoriesBelow(): void

@@ -300,7 +300,7 @@ final class SourceTest extends TestCase
         $xmlWriter->openMemory();
         $xmlWriter->setIndent(true);
 
-        (new Source($xmlWriter))->setSourceCode($source);
+        new Source($xmlWriter)->setSourceCode($source);
 
         return $xmlWriter->outputMemory();
     }

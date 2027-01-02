@@ -21,7 +21,7 @@ final class VersionTest extends TestCase
     public function testHasVersionIdThatStartsWithMajorAndMinorVersion(): void
     {
         // The version id is determined once per process, usually before this test is run
-        (new ReflectionClass(Version::class))->setStaticPropertyValue('version', '');
+        new ReflectionClass(Version::class)->setStaticPropertyValue('version', '');
 
         $this->assertMatchesRegularExpression('/^\d+\.\d+/', Version::id());
     }

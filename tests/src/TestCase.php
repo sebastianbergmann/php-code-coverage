@@ -943,7 +943,7 @@ abstract class TestCase extends \PHPUnit\Framework\TestCase
             $processed->initializeUnseenData(RawCodeCoverageData::fromUncoveredFile($path, $analyser));
         }
 
-        return (new Builder($analyser))->build($processed, [], '');
+        return new Builder($analyser)->build($processed, [], '');
     }
 
     /**

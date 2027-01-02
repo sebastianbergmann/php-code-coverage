@@ -308,7 +308,7 @@ final class XmlTest extends TestCase
 
         unset($tests['BankAccountTest::testDepositWithdrawMoney']);
 
-        $report = (new Builder(new FileAnalyser(new ParsingSourceAnalyser, false, false)))->build(
+        $report = new Builder(new FileAnalyser(new ParsingSourceAnalyser, false, false))->build(
             $codeCoverage->getData(),
             $tests,
         );
@@ -355,7 +355,7 @@ final class XmlTest extends TestCase
             ),
         );
 
-        (new Facade(false))->process(
+        new Facade(false)->process(
             TEST_FILES_PATH . 'tmp',
             $report,
             ['ExampleTest::testOne' => ['size' => 'small', 'status' => 'passed', 'time' => 0.0]],
@@ -471,7 +471,7 @@ final class XmlTest extends TestCase
      */
     private function process(DirectoryNode $report, array $tests): void
     {
-        (new Facade(false))->process(
+        new Facade(false)->process(
             TEST_FILES_PATH . 'tmp',
             $report,
             $tests,

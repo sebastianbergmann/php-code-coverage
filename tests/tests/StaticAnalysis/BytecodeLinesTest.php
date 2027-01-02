@@ -44,7 +44,7 @@ final class BytecodeLinesTest extends TestCase
     {
         // Whether bytecode can be analysed is determined once per process,
         // usually by a test that is run before this one
-        (new ReflectionClass(BytecodeLines::class))->setStaticPropertyValue('available', null);
+        new ReflectionClass(BytecodeLines::class)->setStaticPropertyValue('available', null);
     }
 
     protected function tearDown(): void
@@ -181,7 +181,7 @@ final class BytecodeLinesTest extends TestCase
 
     public function testReturnsNullWhenPhpCannotBeStarted(): void
     {
-        $this->assertNull((new BytecodeLines(TEST_FILES_PATH . 'does_not_exist'))->executableLines(self::FILE));
+        $this->assertNull(new BytecodeLines(TEST_FILES_PATH . 'does_not_exist')->executableLines(self::FILE));
     }
 
     /**

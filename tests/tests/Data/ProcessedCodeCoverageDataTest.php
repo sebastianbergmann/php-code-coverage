@@ -26,7 +26,7 @@ final class ProcessedCodeCoverageDataTest extends TestCase
 
     public function testCollectsHitCountsWhenCreatedForDriverThatCollectsHitCounts(): void
     {
-        $this->assertTrue((new ProcessedCodeCoverageData(true))->collectsHitCounts());
+        $this->assertTrue(new ProcessedCodeCoverageData(true)->collectsHitCounts());
     }
 
     public function testMergedDataCollectsHitCountsWhenBothOperandsDo(): void

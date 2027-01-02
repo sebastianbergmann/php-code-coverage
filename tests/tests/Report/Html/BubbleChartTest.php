@@ -20,7 +20,7 @@ final class BubbleChartTest extends TestCase
 {
     public function testHtmlSpecialCharactersInNameAndLinkAreEncoded(): void
     {
-        $svg = (new BubbleChart(Thresholds::default()))->render(
+        $svg = new BubbleChart(Thresholds::default())->render(
             [
                 [
                     'name'            => 'Foo<Bar> & Baz',

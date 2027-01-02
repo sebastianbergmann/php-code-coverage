@@ -1307,11 +1307,11 @@ final class CodeCoverageTest extends TestCase
      */
     private function filesWhoseBytecodeWasAnalysed(): array
     {
-        $bytecodeLines = (new ReflectionClass(Registry::class))->getStaticPropertyValue('bytecodeLines');
+        $bytecodeLines = new ReflectionClass(Registry::class)->getStaticPropertyValue('bytecodeLines');
 
         $this->assertInstanceOf(BytecodeLines::class, $bytecodeLines);
 
-        $lines = (new ReflectionProperty(BytecodeLines::class, 'lines'))->getValue($bytecodeLines);
+        $lines = new ReflectionProperty(BytecodeLines::class, 'lines')->getValue($bytecodeLines);
 
         $this->assertIsArray($lines);
 

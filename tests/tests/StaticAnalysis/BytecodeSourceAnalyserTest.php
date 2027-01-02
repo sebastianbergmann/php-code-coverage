@@ -169,7 +169,7 @@ final class BytecodeSourceAnalyserTest extends TestCase
     {
         $bytecodeLines = new BytecodeLines;
 
-        (new ReflectionProperty(BytecodeLines::class, 'lines'))->setValue(
+        new ReflectionProperty(BytecodeLines::class, 'lines')->setValue(
             $bytecodeLines,
             [$file => array_fill_keys($lines, true)],
         );

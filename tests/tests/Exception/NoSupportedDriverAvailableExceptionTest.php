@@ -34,6 +34,6 @@ final class NoSupportedDriverAvailableExceptionTest extends TestCase
     #[DataProvider('provider')]
     public function testHasMessageForGranularity(Granularity $granularity, string $expected): void
     {
-        $this->assertSame($expected, (new NoSupportedDriverAvailableException($granularity))->getMessage());
+        $this->assertSame($expected, new NoSupportedDriverAvailableException($granularity)->getMessage());
     }
 }

@@ -69,7 +69,7 @@ final class FacadeTest extends TestCase
         $target = TEST_FILES_PATH . 'tmp' . DIRECTORY_SEPARATOR;
         $report = $this->buildReportWithNestedNamespacesAndSubdirectory();
 
-        (new Facade('', null, null, null, Views::OnlyFileView))->process($report, $target);
+        new Facade('', null, null, null, Views::OnlyFileView)->process($report, $target);
 
         $this->assertDirectoryDoesNotExist($target . '_classes');
 
@@ -97,7 +97,7 @@ final class FacadeTest extends TestCase
         $target = TEST_FILES_PATH . 'tmp' . DIRECTORY_SEPARATOR;
         $report = $this->buildReportWithNestedNamespacesAndSubdirectory();
 
-        (new Facade('', null, null, null, Views::OnlyClassView))->process($report, $target);
+        new Facade('', null, null, null, Views::OnlyClassView)->process($report, $target);
 
         // The class view is rendered at the target root instead of _classes/
         $this->assertDirectoryDoesNotExist($target . '_classes');

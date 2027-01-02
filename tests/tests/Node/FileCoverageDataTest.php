@@ -22,13 +22,13 @@ final class FileCoverageDataTest extends TestCase
     {
         $lineCoverage = [1 => [0 => 1], 2 => [], 3 => null];
 
-        $this->assertSame($lineCoverage, (new FileCoverageData($lineCoverage, []))->lineCoverage);
+        $this->assertSame($lineCoverage, new FileCoverageData($lineCoverage, [])->lineCoverage);
     }
 
     public function testHasFunctionCoverage(): void
     {
         $functionCoverage = ['f' => new ProcessedFunctionCoverageData([], [])];
 
-        $this->assertSame($functionCoverage, (new FileCoverageData([], $functionCoverage))->functionCoverage);
+        $this->assertSame($functionCoverage, new FileCoverageData([], $functionCoverage)->functionCoverage);
     }
 }

@@ -198,7 +198,7 @@ final class Dashboard extends Renderer
             $items[] = [
                 'name'     => $className,
                 'coverage' => $class->coverage,
-                'crap'     => (new CrapIndex($class->ccn, $class->coverage))->asString(),
+                'crap'     => new CrapIndex($class->ccn, $class->coverage)->asString(),
                 'link'     => $pathToRoot . ($classPageLinks[$className] ?? $class->link),
             ];
         }
@@ -219,7 +219,7 @@ final class Dashboard extends Renderer
                 $items[] = [
                     'name'     => $className . '::' . $methodName,
                     'coverage' => $method->coverage,
-                    'crap'     => (new CrapIndex($method->ccn, $method->coverage))->asString(),
+                    'crap'     => new CrapIndex($method->ccn, $method->coverage)->asString(),
                     'link'     => $pathToRoot . $this->methodLink($classPageLinks, $className, $method),
                 ];
             }

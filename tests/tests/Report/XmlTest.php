@@ -91,7 +91,7 @@ final class XmlTest extends TestCase
 
         $data->setLineCoverage([TEST_FILES_PATH . 'BankAccount.php' => [8 => [$testId]]]);
 
-        new Facade('1.0.0')->process($coverage, TEST_FILES_PATH . 'tmp');
+        (new Facade('1.0.0'))->process($coverage, TEST_FILES_PATH . 'tmp');
 
         $this->assertSame($expected, $this->attribute('index.xml', 'test', 'name'));
         $this->assertSame($expected, $this->attribute('BankAccount.php.xml', 'covered', 'by'));

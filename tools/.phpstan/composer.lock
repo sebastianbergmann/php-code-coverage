@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "9032b697c15f9519a5f2faffb61889fc",
+    "content-hash": "681d6d7cd5039cf80c356d22a686e447",
     "packages": [],
     "packages-dev": [
         {
@@ -448,16 +448,16 @@
         },
         {
             "name": "sebastian/phpstan-rules",
-            "version": "1.2.0",
+            "version": "1.2.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/phpstan-rules.git",
-                "reference": "349313979f7fed97ad2177a30830898be80ec1f0"
+                "reference": "29790d6ff51f7c46aebd06c5f73c451f8d6f4211"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/phpstan-rules/zipball/349313979f7fed97ad2177a30830898be80ec1f0",
-                "reference": "349313979f7fed97ad2177a30830898be80ec1f0",
+                "url": "https://api.github.com/repos/sebastianbergmann/phpstan-rules/zipball/29790d6ff51f7c46aebd06c5f73c451f8d6f4211",
+                "reference": "29790d6ff51f7c46aebd06c5f73c451f8d6f4211",
                 "shasum": ""
             },
             "require": {
@@ -465,6 +465,10 @@
                 "phpstan/phpstan": "^2.4.1"
             },
             "require-dev": {
+                "ergebnis/phpstan-rules": "^2.22.0",
+                "phpstan/phpstan-deprecation-rules": "^2.0.7",
+                "phpstan/phpstan-phpunit": "^2.1.11",
+                "phpstan/phpstan-strict-rules": "^2.1.3",
                 "phpunit/phpunit": "^13.5.7"
             },
             "type": "phpstan-extension",
@@ -479,9 +483,9 @@
                 }
             },
             "autoload": {
-                "classmap": [
-                    "src/"
-                ]
+                "psr-4": {
+                    "SebastianBergmann\\PHPStanRules\\": "src/"
+                }
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
@@ -501,7 +505,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/phpstan-rules/issues",
                 "security": "https://github.com/sebastianbergmann/phpstan-rules/security/policy",
-                "source": "https://github.com/sebastianbergmann/phpstan-rules/tree/1.2.0"
+                "source": "https://github.com/sebastianbergmann/phpstan-rules/tree/1.2.1"
             },
             "funding": [
                 {
@@ -517,8 +521,8 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2027-01-01T13:31:30+00:00",
-            "published-time": "2027-01-01T13:31:57+00:00"
+            "time": "2027-01-02T06:41:59+00:00",
+            "published-time": "2027-01-02T06:42:35+00:00"
         }
     ],
     "aliases": [],

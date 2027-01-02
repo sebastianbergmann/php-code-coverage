@@ -148,7 +148,7 @@ $config->setFinder($finder)
             ],
         ],
         'native_type_declaration_casing' => true,
-        'new_expression_parentheses' => true,
+        'new_expression_parentheses' => false,
         'new_with_parentheses' => [
             'anonymous_class' => false,
             'named_class' => false,

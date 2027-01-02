@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  COMPOSER_ROOT_VERSION: 14.7.x-dev
+  COMPOSER_ROOT_VERSION: 15.0.x-dev
   PHP_VERSION: 8.5
 
 permissions:
@@ -146,7 +146,6 @@ jobs:
           - windows-latest
 
         php-version:
-          - 8.4
           - 8.5
           - 8.6
           - 8.7
